@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script id="sem-cache">if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})}).catch(function(){});</script>
+<style id="tela-firme">html,body{overscroll-behavior:none}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🚀 Meu Projeto</title>
+<script src="../lib/jszip.min.js"></script>
+<style>
+:root{--bg:#0f172a;--bg2:#16213a;--bg3:#1e2b48;--tx:#e6edf8;--mu:#9fb0cc;--li:#2b3a5c;--az:#3b82f6;--ok:#34d399;--er:#f87171;--am:#fbbf24;--mono:ui-monospace,Consolas,Menlo,monospace}
+*{box-sizing:border-box}html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px}
+h1{font-size:1.15rem;margin:0}h2{font-size:1rem;margin:0 0 8px}
+.muted{color:var(--mu)}.peq{font-size:.86rem}
+.card{background:var(--bg2);border:1px solid var(--li);border-radius:14px;padding:12px;margin-bottom:12px}
+.btn{font:inherit;padding:8px 12px;min-height:40px;border-radius:10px;border:1px solid var(--li);background:var(--bg3);color:var(--tx);cursor:pointer}
+.btn.p{background:var(--az);border-color:var(--az);color:#fff;font-weight:600}
+.btn.s{padding:5px 9px;min-height:32px;font-size:.82rem}
+.btn.d{color:var(--er)}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input[type=text]{background:var(--bg);color:var(--tx);border:1px solid var(--li);border-radius:10px;padding:8px 10px;font:inherit;min-height:40px;max-width:100%}
+.abas{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.aba{font:inherit;padding:8px 14px;border-radius:99px;border:1px solid var(--li);background:var(--bg3);color:var(--tx);cursor:pointer}
+.aba.on{background:var(--az);border-color:var(--az);color:#fff}
+.grade{display:grid;grid-template-columns:280px 1fr;gap:12px}
+@media(max-width:780px){.grade{grid-template-columns:1fr}}
+.arvore{max-height:60vh;overflow:auto}
+.pasta{font-size:.75rem;color:var(--mu);padding:8px 4px 2px;text-transform:uppercase}
+.arq{display:flex;gap:6px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:.88rem;border:1px solid transparent}
+.arq:hover{background:var(--bg3)}.arq.on{border-color:var(--az);background:var(--bg3)}
+.arq .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+textarea{width:100%;min-height:55vh;background:var(--bg);color:var(--tx);border:1px solid var(--li);border-radius:10px;padding:10px;font:13px/1.5 var(--mono);resize:vertical;tab-size:2}
+.script{background:#0a0e1a;border:1px solid var(--li);border-radius:10px;padding:10px;font:12px/1.4 var(--mono);white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto;color:#b7c3d6}
+.stat{background:var(--bg);border:1px solid var(--li);border-radius:10px;padding:10px;margin-bottom:8px}
+.aviso{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#111827;border:1px solid var(--li);padding:10px 14px;border-radius:12px;max-width:92vw;z-index:20;display:none}
+section[hidden]{display:none}
+.sujo{color:var(--am)}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="linha"><h1>🚀 Meu Projeto</h1><span class="muted peq">— guarde, edite e leve um projeto para o PC ou o Termux com um comando só</span></div>
+  <div class="linha" style="margin-top:10px">
+    <select id="projetos" style="flex:1;min-width:160px"></select>
+    <button class="btn" id="novo">➕ Novo</button>
+    <button class="btn" id="importar">📥 Importar ZIP/arquivos</button>
+    <button class="btn" id="renomearProj">✏️</button>
+    <button class="btn d" id="apagarProj">🗑</button>
+  </div>
+  <input type="file" id="arqImp" multiple hidden>
+  <div class="abas">
+    <button class="aba on" data-a="arquivos">📁 Arquivos</button>
+    <button class="aba" data-a="scripts">🪟🐧 Levar para o PC / Termux</button>
+    <button class="aba" data-a="stats">📊 Resumo</button>
+  </div>
+</div>
+
+<section data-p="arquivos">
+  <div class="grade">
+    <div class="card">
+      <div class="linha"><button class="btn s" id="novoArq">📄 Arquivo</button><button class="btn s" id="novaPasta">📁 Pasta</button><button class="btn s" id="baixarZip">🗜 Baixar ZIP</button><button class="btn s" id="copiarTudo">📋 Copiar tudo</button></div>
+      <div class="arvore" id="arvore" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="linha"><b id="arqNome" style="flex:1;overflow-wrap:anywhere">Escolha um arquivo</b><span id="sujo" class="sujo peq"></span></div>
+      <div id="editor" style="margin-top:8px"><p class="muted">Toque num arquivo da lista para ver e editar.</p></div>
+    </div>
+  </div>
+</section>
+
+<section data-p="scripts" hidden>
+  <div class="card">
+    <h2>Como funciona</h2>
+    <div class="muted peq">Os scripts abaixo <b>criam a pasta e escrevem TODOS os arquivos deste projeto</b> (do jeito que estão aqui), e no fim abrem o app. Cada arquivo vai dentro do script em código seguro (base64), então acentos e símbolos não quebram.</div>
+    <div class="linha" style="margin-top:8px"><label class="peq">Pasta no Windows: <input type="text" id="pastaWin" value="C:\Mini-SK"></label><label class="peq">Pasta no Termux/PC Linux: <input type="text" id="pastaSh" value="~/projetos"></label></div>
+    <div id="comoRodar" class="peq" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h2>🪟 Windows — setup.ps1 (PowerShell)</h2><div class="linha"><button class="btn p" data-baixar="ps1">⬇ Baixar setup.ps1</button><button class="btn" data-baixar="bat">⬇ Baixar setup.bat (dá dois cliques)</button><button class="btn" data-copiar="ps1">📋 Copiar</button></div><p class="muted peq">Baixe os <b>dois</b> na mesma pasta e dê dois cliques no <b>setup.bat</b>: ele roda o setup.ps1 sem pedir permissão especial.</p><div class="script" id="sPs1"></div></div>
+  <div class="card"><h2>🐧 Termux (celular) / Mac / Linux — setup.sh</h2><div class="linha"><button class="btn p" data-baixar="sh">⬇ Baixar setup.sh</button><button class="btn" data-copiar="sh">📋 Copiar</button><button class="btn" data-copiar="termux">📋 Copiar comando para o Termux</button></div><p class="muted peq">No Termux: <code>bash ~/storage/downloads/setup.sh</code> (depois de baixar).</p><div class="script" id="sSh"></div></div>
+</section>
+
+<section data-p="stats" hidden><div class="card" id="stats"></div></section>
+
+<div class="aviso" id="aviso"></div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const E = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function aviso(t) { const a = $('#aviso'); a.textContent = t; a.style.display = 'block'; clearTimeout(aviso.t); aviso.t = setTimeout(() => (a.style.display = 'none'), 3200); }
+  function baixar(n, b) { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+  async function copiar(t) { try { await navigator.clipboard.writeText(t); } catch (e) { const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); document.execCommand('copy'); x.remove(); } aviso('📋 Copiado!'); }
+
+  // ── guardar no aparelho (IndexedDB) ──
+  let db;
+  const abrirDB = () => new Promise((ok, er) => { const r = indexedDB.open('lab-meu-projeto', 1); r.onupgradeneeded = () => r.result.createObjectStore('p', { keyPath: 'id' }); r.onsuccess = () => ok((db = r.result)); r.onerror = () => er(r.error); });
+  const tx = (m) => db.transaction('p', m).objectStore('p');
+  const todos = () => new Promise((ok) => { const r = tx('readonly').getAll(); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); });
+  const gravar = (p) => new Promise((ok) => { p.atualizado = Date.now(); const r = tx('readwrite').put(p); r.onsuccess = ok; r.onerror = ok; });
+  const tirar = (id) => new Promise((ok) => { const r = tx('readwrite').delete(id); r.onsuccess = ok; r.onerror = ok; });
+
+  const MODELO = () => ({ 'index.html': '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>Meu Projeto</title>\n  <link rel="stylesheet" href="css/estilo.css">\n</head>\n<body>\n  <h1>Bem-vindo!</h1>\n  <script src="js/app.js"><\/script>\n</body>\n</html>\n', 'css/estilo.css': 'html, body { overscroll-behavior: none; }\nbody { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; }\n', 'js/app.js': "console.log('Projeto iniciado!');\n", 'README.md': '# Meu Projeto\n' });
+  let lista = [], atual = null, arqAtual = null, sujo = false;
+  const proj = () => lista.find((p) => p.id === atual);
+  const lembrar = () => { try { localStorage.setItem('lab-mp-atual', atual); } catch (e) {} };
+  // texto e binário: binário fica em base64 com prefixo
+  const ehBin = (v) => typeof v === 'string' && v.startsWith('\u0000b64:');
+
+  async function iniciar() {
+    await abrirDB(); lista = await todos();
+    if (!lista.length) { const p = { id: 'p' + Date.now(), nome: 'Meu Projeto', arquivos: MODELO() }; await gravar(p); lista = [p]; }
+    let ult = null; try { ult = localStorage.getItem('lab-mp-atual'); } catch (e) {}
+    atual = lista.some((p) => p.id === ult) ? ult : lista[0].id;
+    pintarProjetos(); pintarArvore();
+  }
+  function pintarProjetos() { lista.sort((a, b) => (b.atualizado || 0) - (a.atualizado || 0)); $('#projetos').innerHTML = lista.map((p) => '<option value="' + p.id + '"' + (p.id === atual ? ' selected' : '') + '>' + E(p.nome) + ' (' + Object.keys(p.arquivos).length + ')</option>').join(''); }
+  $('#projetos').onchange = (e) => { if (sujo && !confirm('Tem alteração sem salvar. Trocar mesmo assim?')) { e.target.value = atual; return; } atual = e.target.value; try { localStorage.setItem('lab-mp-atual', atual); } catch (er) {} arqAtual = null; sujo = false; pintarArvore(); pintarEditor(); pintarAba(); };
+  $('#novo').onclick = async () => { const n = prompt('Nome do novo projeto:', 'Novo projeto'); if (!n) return; const p = { id: 'p' + Date.now(), nome: n.trim(), arquivos: MODELO() }; await gravar(p); lista.push(p); atual = p.id; lembrar(); arqAtual = null; pintarProjetos(); pintarArvore(); pintarEditor(); };
+  $('#renomearProj').onclick = async () => { const p = proj(); const n = prompt('Novo nome:', p.nome); if (!n) return; p.nome = n.trim(); await gravar(p); pintarProjetos(); };
+  $('#apagarProj').onclick = async () => { const p = proj(); if (prompt('Para apagar “' + p.nome + '” deste aparelho, escreva APAGAR:') !== 'APAGAR') return; await tirar(p.id); lista = lista.filter((x) => x.id !== p.id); if (!lista.length) { const q = { id: 'p' + Date.now(), nome: 'Meu Projeto', arquivos: MODELO() }; await gravar(q); lista = [q]; } atual = lista[0].id; lembrar(); arqAtual = null; pintarProjetos(); pintarArvore(); pintarEditor(); };
+
+  // ── importar ──
+  $('#importar').onclick = () => $('#arqImp').click();
+  $('#arqImp').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; importar(fs); };
+  async function importar(fs) {
+    if (!fs || !fs.length) return;
+    const arqs = {}; let nome = fs.length === 1 ? fs[0].name.replace(/\.zip$/i, '') : 'Importado';
+    const TEXTO = /\.(html?|css|scss|js|mjs|cjs|jsx|tsx?|json|md|txt|py|sh|bat|ps1|yml|yaml|toml|xml|svg|sql|env\.example|gitignore|cfg|ini)$|(^|\/)[^.\/]+$/i;
+    const PULA = /(^|\/)(node_modules|\.git|dist|build|\.cache)\//;
+    const addBin = (p, u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); arqs[p] = '\u0000b64:' + btoa(s); };
+    for (const f of fs) {
+      if (/\.zip$/i.test(f.name)) { const z = await JSZip.loadAsync(f); for (const o of Object.values(z.files)) { if (o.dir || PULA.test(o.name)) continue; if (/(^|\/)\.env$/i.test(o.name)) continue; if (TEXTO.test(o.name)) arqs[o.name] = await o.async('string'); else addBin(o.name, await o.async('uint8array')); } }
+      else if (TEXTO.test(f.name)) arqs[f.webkitRelativePath || f.name] = await f.text(); else addBin(f.webkitRelativePath || f.name, new Uint8Array(await f.arrayBuffer()));
+    }
+    // uma pasta só por fora: tira
+    const ks = Object.keys(arqs); const r = ks.length && ks.every((k) => k.includes('/')) ? ks[0].split('/')[0] + '/' : '';
+    const final = {}; for (const k of ks) final[r && ks.every((x) => x.startsWith(r)) ? k.slice(r.length) : k] = arqs[k];
+    const p = { id: 'p' + Date.now(), nome, arquivos: final }; await gravar(p); lista.push(p); atual = p.id; lembrar(); arqAtual = null;
+    pintarProjetos(); pintarArvore(); pintarEditor(); aviso('✅ ' + Object.keys(final).length + ' arquivos importados (o .env, se tinha, ficou de fora).');
+  }
+
+  // ── árvore e editor ──
+  function pintarArvore() {
+    const p = proj(); if (!p) return;
+    const ks = Object.keys(p.arquivos).sort((a, b) => { const pa = a.includes('/') ? a.slice(0, a.lastIndexOf('/')) : '', pb = b.includes('/') ? b.slice(0, b.lastIndexOf('/')) : ''; return pa === pb ? a.localeCompare(b) : pa.localeCompare(pb); });
+    let h = '', pasta = null;
+    for (const k of ks) {
+      const pa = k.includes('/') ? k.slice(0, k.lastIndexOf('/')) : '';
+      if (pa !== pasta) { h += '<div class="pasta">📁 ' + E(pa || 'raiz') + '</div>'; pasta = pa; }
+      const n = k.split('/').pop();
+      h += '<div class="arq' + (k === arqAtual ? ' on' : '') + '" data-k="' + E(k) + '"><span>' + (n === '.keep' ? '📁' : ehBin(p.arquivos[k]) ? '🖼' : '📄') + '</span><span class="n">' + E(n) + '</span><button class="btn s" data-ren="' + E(k) + '" title="Renomear/mover">✏️</button><button class="btn s d" data-del="' + E(k) + '" title="Apagar">🗑</button></div>';
+    }
+    $('#arvore').innerHTML = h || '<p class="muted">Sem arquivos.</p>';
+  }
+  function pintarEditor() {
+    const p = proj(); const box = $('#editor');
+    $('#sujo').textContent = '';
+    if (!arqAtual || !(arqAtual in p.arquivos)) { $('#arqNome').textContent = 'Escolha um arquivo'; box.innerHTML = '<p class="muted">Toque num arquivo da lista para ver e editar.</p>'; return; }
+    $('#arqNome').textContent = arqAtual;
+    const v = p.arquivos[arqAtual];
+    if (ehBin(v)) { box.innerHTML = '<p class="muted">Arquivo binário (imagem, fonte…). Não dá para editar como texto, mas ele vai junto no ZIP e nos scripts.</p>'; return; }
+    box.innerHTML = '<textarea id="ta" spellcheck="false"></textarea><div class="linha" style="margin-top:8px"><button class="btn p" id="salvar">💾 Salvar</button><button class="btn" id="copiarArq">📋 Copiar</button><button class="btn" id="baixarArq">⬇ Baixar</button></div>';
+    const ta = $('#ta'); ta.value = v; // .value: o conteúdo nunca vira HTML (o antigo quebrava com </textarea>)
+    ta.oninput = () => { sujo = true; $('#sujo').textContent = '● não salvo'; };
+    ta.onkeydown = (e) => { if (e.key === 'Tab') { e.preventDefault(); const s = ta.selectionStart; ta.setRangeText('  ', s, ta.selectionEnd, 'end'); ta.oninput(); } if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); salvar(); } };
+    $('#salvar').onclick = salvar;
+    $('#copiarArq').onclick = () => copiar(ta.value);
+    $('#baixarArq').onclick = () => baixar(arqAtual.split('/').pop(), new Blob([ta.value], { type: 'text/plain;charset=utf-8' }));
+  }
+  async function salvar() { const p = proj(), ta = $('#ta'); if (!ta) return; p.arquivos[arqAtual] = ta.value; await gravar(p); sujo = false; $('#sujo').textContent = '✅ salvo'; pintarProjetos(); }
+  $('#arvore').onclick = async (e) => {
+    const p = proj(); const del = e.target.closest('[data-del]'), ren = e.target.closest('[data-ren]'), a = e.target.closest('[data-k]');
+    if (del) { const k = del.dataset.del; if (!confirm('Apagar ' + k + '?')) return; delete p.arquivos[k]; if (arqAtual === k) arqAtual = null; await gravar(p); pintarArvore(); pintarEditor(); pintarProjetos(); return; }
+    if (ren) { const k = ren.dataset.ren; const n = prompt('Novo nome (pode pôr pasta: js/novo.js):', k); if (!n || n === k) return; if (n in p.arquivos && !confirm(n + ' já existe. Substituir?')) return; p.arquivos[n.trim()] = p.arquivos[k]; delete p.arquivos[k]; if (arqAtual === k) arqAtual = n.trim(); await gravar(p); pintarArvore(); pintarEditor(); return; }
+    if (a) { if (sujo && !confirm('Tem alteração sem salvar. Trocar mesmo assim?')) return; sujo = false; arqAtual = a.dataset.k; pintarArvore(); pintarEditor(); }
+  };
+  $('#novoArq').onclick = async () => { const p = proj(); const n = prompt('Nome do arquivo (pode pôr pasta: js/novo.js):', 'novo.js'); if (!n) return; const k = n.trim().replace(/^\/+/, ''); if (k in p.arquivos) return aviso('Já existe.'); p.arquivos[k] = ''; delete p.arquivos[(k.includes('/') ? k.slice(0, k.lastIndexOf('/') + 1) : '') + '.keep']; await gravar(p); arqAtual = k; pintarArvore(); pintarEditor(); pintarProjetos(); };
+  $('#novaPasta').onclick = async () => { const p = proj(); const n = prompt('Nome da pasta (ex.: assets/icones):', 'assets'); if (!n) return; p.arquivos[n.trim().replace(/^\/+|\/+$/g, '') + '/.keep'] = ''; await gravar(p); pintarArvore(); aviso('📁 Pasta criada (fica com um .keep até ter arquivo).'); };
+  $('#copiarTudo').onclick = () => { const p = proj(); copiar(Object.entries(p.arquivos).filter(([, v]) => !ehBin(v)).map(([k, v]) => '===== ' + k + ' =====\n' + v).join('\n\n')); };
+  const paraU8 = (v) => { const s = atob(v.slice(5)); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  $('#baixarZip').onclick = async () => { const p = proj(), z = new JSZip(); for (const [k, v] of Object.entries(p.arquivos)) z.file(k, ehBin(v) ? paraU8(v) : v); baixar(slug(p.nome) + '.zip', await z.generateAsync({ type: 'blob' })); };
+
+  // ── scripts que recriam os arquivos de verdade ──
+  const slug = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'projeto';
+  const b64txt = (t) => { const u = new TextEncoder().encode(t); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const b64de = (v) => ehBin(v) ? v.slice(5) : b64txt(v);
+  function comoAbrir(p) {
+    let pkg = null; try { pkg = p.arquivos['package.json'] && JSON.parse(p.arquivos['package.json']); } catch (e) {}
+    const sc = (pkg && pkg.scripts) || {};
+    if (pkg && (sc.dev || sc.start)) return { npm: true, cmd: 'npm run ' + (sc.dev ? 'dev' : 'start'), txt: 'instala as dependências (npm install) e roda “' + (sc.dev ? 'npm run dev' : 'npm start') + '”' };
+    if (pkg && Object.keys(pkg.dependencies || {}).length) return { npm: true, cmd: '', txt: 'instala as dependências (npm install)' };
+    if (Object.keys(p.arquivos).some((k) => /^index\.html?$/i.test(k))) return { npm: false, cmd: 'servidor', txt: 'abre o app num servidorzinho (python) em http://127.0.0.1:8000' };
+    return { npm: false, cmd: '', txt: 'só cria os arquivos' };
+  }
+  function scriptPs1(p) {
+    const pasta = $('#pastaWin').value.trim().replace(/[\\/]+$/, '') + '\\' + slug(p.nome), c = comoAbrir(p);
+    let s = '# Meu Projeto: ' + p.nome + ' — cria a pasta e escreve os ' + Object.keys(p.arquivos).length + ' arquivos\n$ErrorActionPreference = "Stop"\n[Console]::OutputEncoding = [Text.Encoding]::UTF8\n$P = "' + pasta + '"\nNew-Item -ItemType Directory -Force -Path $P | Out-Null\nfunction Escreve($rel, $b64) { $f = Join-Path $P $rel; New-Item -ItemType Directory -Force -Path (Split-Path $f) | Out-Null; [IO.File]::WriteAllBytes($f, [Convert]::FromBase64String($b64)); Write-Host ("  ok  " + $rel) -ForegroundColor Green }\nWrite-Host "Criando $P" -ForegroundColor Cyan\n';
+    for (const [k, v] of Object.entries(p.arquivos)) s += 'Escreve "' + k.replace(/\//g, '\\').replace(/"/g, '') + '" "' + b64de(v) + '"\n';
+    s += 'Set-Location $P\n';
+    if (c.npm) s += 'if (Get-Command npm -ErrorAction SilentlyContinue) { npm install; ' + (c.cmd ? c.cmd : '') + ' } else { Write-Host "Falta o Node.js: instale em nodejs.org e rode de novo." -ForegroundColor Yellow }\n';
+    else if (c.cmd === 'servidor') s += 'Start-Process "http://127.0.0.1:8000/"\nif (Get-Command python -ErrorAction SilentlyContinue) { python -m http.server 8000 --bind 127.0.0.1 } elseif (Get-Command npx -ErrorAction SilentlyContinue) { npx --yes serve -l 8000 . } else { Start-Process (Join-Path $P "index.html") }\n';
+    s += 'Write-Host "Pronto: $P" -ForegroundColor Green\nRead-Host "Enter para fechar"\n';
+    return s;
+  }
+  function scriptBat() { return '@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\npowershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup.ps1"\r\n'; }
+  function scriptSh(p) {
+    const pasta = $('#pastaSh').value.trim().replace(/\/+$/, '') + '/' + slug(p.nome), c = comoAbrir(p);
+    let s = '#!/usr/bin/env bash\n# Meu Projeto: ' + p.nome + ' — cria a pasta e escreve os ' + Object.keys(p.arquivos).length + ' arquivos\nset -e\nP=' + pasta.replace(/^~/, '"$HOME"') + '\nmkdir -p "$P"\nescreve() { mkdir -p "$(dirname "$P/$1")"; printf %s "$2" | base64 -d > "$P/$1"; echo "  ok  $1"; }\necho "Criando $P"\n';
+    for (const [k, v] of Object.entries(p.arquivos)) s += "escreve '" + k.replace(/'/g, '') + "' '" + b64de(v) + "'\n";
+    s += 'cd "$P"\n';
+    if (c.npm) s += 'command -v npm >/dev/null || { [ -n "$PREFIX" ] && pkg install -y nodejs-lts; }\nnpm install' + (c.cmd ? ' && ' + c.cmd : '') + '\n';
+    else if (c.cmd === 'servidor') s += 'command -v python >/dev/null || { [ -n "$PREFIX" ] && pkg install -y python; }\necho "Abra no navegador: http://127.0.0.1:8000  (Ctrl+C para parar)"\n(command -v termux-open-url >/dev/null && sleep 1 && termux-open-url http://127.0.0.1:8000/) &\npython -m http.server 8000 --bind 127.0.0.1\n';
+    s += 'echo "Pronto: $P"\n';
+    return s;
+  }
+  function pintarScripts() {
+    const p = proj(), c = comoAbrir(p);
+    const ps = scriptPs1(p), sh = scriptSh(p);
+    const corta = (t) => t.length > 6000 ? t.slice(0, 6000) + '\n… (' + (t.length / 1024).toFixed(0) + ' KB no total — baixe para ter tudo)' : t;
+    $('#sPs1').textContent = corta(ps); $('#sSh').textContent = corta(sh);
+    $('#comoRodar').innerHTML = '📦 <b>' + Object.keys(p.arquivos).length + ' arquivos</b>. No fim o script ' + E(c.txt) + '.' + (ps.length > 2e6 ? '<br><span class="sujo">⚠ Projeto grande: prefira o 🗜 Baixar ZIP.</span>' : '');
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-baixar],[data-copiar]'); if (!b) return; const p = proj();
+    const q = b.dataset.baixar || b.dataset.copiar;
+    const txt = q === 'ps1' ? scriptPs1(p) : q === 'bat' ? scriptBat() : q === 'sh' ? scriptSh(p) : 'bash ~/storage/downloads/setup.sh';
+    if (b.dataset.baixar) baixar(q === 'sh' ? 'setup.sh' : 'setup.' + q, new Blob([q === 'ps1' ? '\ufeff' + txt : txt], { type: 'text/plain;charset=utf-8' }));
+    else copiar(txt);
+  });
+  $('#pastaWin').oninput = $('#pastaSh').oninput = pintarScripts;
+
+  function pintarStats() {
+    const p = proj(), por = {}; let total = 0;
+    for (const [k, v] of Object.entries(p.arquivos)) { const e = (k.split('.').pop() || 'outro').toLowerCase(); const t = ehBin(v) ? Math.round((v.length - 6) * 0.75) : new Blob([v]).size; total += t; por[e] = por[e] || { n: 0, t: 0 }; por[e].n++; por[e].t += t; }
+    const c = comoAbrir(p);
+    $('#stats').innerHTML = '<h2>📊 ' + E(p.nome) + '</h2><div class="stat">📁 <b>' + Object.keys(p.arquivos).length + '</b> arquivos · <b>' + (total / 1024).toFixed(1) + ' KB</b></div>' +
+      Object.entries(por).sort((a, b) => b[1].t - a[1].t).map(([e, o]) => '<div class="stat">.' + E(e) + ': ' + o.n + ' arquivo(s) · ' + (o.t / 1024).toFixed(1) + ' KB</div>').join('') +
+      '<div class="stat">▶ Como abre: ' + E(c.txt) + '</div><div class="stat muted">Atualizado: ' + new Date(p.atualizado || Date.now()).toLocaleString('pt-BR') + '</div>';
+  }
+  let aba = 'arquivos';
+  function pintarAba() { if (aba === 'scripts') pintarScripts(); if (aba === 'stats') pintarStats(); }
+  document.querySelectorAll('.aba').forEach((b) => (b.onclick = () => { aba = b.dataset.a; document.querySelectorAll('.aba').forEach((x) => x.classList.toggle('on', x === b)); document.querySelectorAll('section[data-p]').forEach((s) => (s.hidden = s.dataset.p !== aba)); pintarAba(); }));
+  window.addEventListener('beforeunload', (e) => { if (sujo) { e.preventDefault(); e.returnValue = ''; } });
+  const iniciado = iniciar().catch((e) => aviso('⚠ ' + e.message));
+  window.__mp = { importar: (fs) => iniciado.then(() => importar(fs)), scriptSh: () => scriptSh(proj()), scriptPs1: () => scriptPs1(proj()), proj };
+})();
+</script>
+</body>
+</html>

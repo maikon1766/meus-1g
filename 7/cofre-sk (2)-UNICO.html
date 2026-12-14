@@ -1,0 +1,258 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style id="tela-firme">html,body{max-width:100%;overflow-x:hidden;touch-action:pan-x pan-y}html,body,*{overscroll-behavior:none}</style>
+<meta name="theme-color" content="#0a7a3d"><!-- manifest tirado: arquivo único --><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9Ijk2IiBmaWxsPSIjMGE3YTNkIi8+PHBhdGggZD0iTTMwMCA3MGw0MCAyMC05MCAxODAtNDAtMjB6IiBmaWxsPSIjZjJjMTRlIi8+PHBhdGggZD0iTTE1MCAyNjBoMjAwbDMwIDE3MEgxMjB6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTE3MCAzMDB2MTAwTTIxNSAzMDB2MTAwTTI2MCAzMDB2MTAwTTMwNSAzMDB2MTAwIiBzdHJva2U9IiMxZDRlZDgiIHN0cm9rZS13aWR0aD0iMTgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=">
+<title>Cofre SK</title><style>/* estilo.css */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171a);--ink:light-dark(#16181b,#eceef1);--mut:light-dark(#5b6168,#a3a9b1);--line:light-dark(#d6dae0,#30343a);--pan:light-dark(#f4f6f8,#1d2024);--acc:light-dark(#0a7a3d,#5fd08f);--ruim:light-dark(#b42318,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+.w{max-width:720px;margin:0 auto;padding:14px 16px 60px;padding-top:max(14px,env(safe-area-inset-top))}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}h1{font-size:26px;margin:0;flex:1}h2{font-size:18px;margin:18px 0 6px}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--mut);overflow-wrap:anywhere}
+.mut{color:var(--mut);font-size:14px}
+.cx{border:1px solid var(--line);background:var(--pan);border-radius:12px;padding:12px;margin:10px 0}
+label{display:block;font-size:14px;margin:8px 0 4px}
+input,select,textarea{width:100%;font:16px system-ui;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.linha{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bt{min-height:46px;padding:6px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:inherit;cursor:pointer}
+.bt.pq{min-height:38px;font-size:14px;padding:4px 10px}
+.bt.f{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0b1a12);font-weight:700}
+.item{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:0}
+.item span{flex:1;overflow-wrap:anywhere}.item small{color:var(--mut)}
+.ruim{color:var(--ruim)}.bom{color:var(--acc)}
+code{font-size:13px;overflow-wrap:anywhere}
+ol{padding-left:20px}li{margin:6px 0}
+
+</style></head>
+<body><div class="w">
+<header><h1>🔐 Cofre SK</h1><span class="chip" id="quem"></span><button class="bt pq" id="sair" hidden>Sair</button></header>
+<p class="mut" id="sub">Teste do login com e-mail e senha: as suas chaves e anotações ficam no seu banco (Neon) e aparecem igualzinho no celular e no computador.</p>
+<section id="t-config" hidden></section>
+<section id="t-login" hidden></section>
+<section id="t-cofre" hidden></section>
+<p class="mut" id="status"></p>
+</div><script >/* config.js */
+/* Cofre SK — onde fica o seu banco (Neon). Depois de configurar, este arquivo vai PRONTO junto do app:
+   você nunca mais digita isto — só o e-mail e a senha. (Estes dois endereços não são senha: sozinhos não abrem nada.) */
+window.SK_CONTA_CFG = {
+  auth: '',   // ex.: https://ep-xxxx.neonauth.us-east-1.aws.neon.tech/neondb/auth
+  dados: '',  // ex.: https://ep-xxxx.apirest.us-east-1.aws.neon.tech/neondb/rest/v1
+};
+
+</script><script >/* conta.js */
+/* =========================================================================
+   SK CONTA — conta.js (05/12) · o "motor" do login e do banco (Neon)
+   - Entrar / criar conta com e-mail e senha (Neon Auth).
+   - Falar com as tabelas pelo Data API (cada pessoa só vê as linhas dela).
+   - Trancar as chaves com a SUA senha (AES-GCM): nem quem abrir o banco consegue ler.
+   Este arquivo é igual para todos os apps (Cofre, AI Studio, Caça-Bug…).
+   ========================================================================= */
+(function () {
+  'use strict';
+  const LS = 'sk_conta';
+  const ler = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { return {}; } };
+  const gravar = (d) => { try { localStorage.setItem(LS, JSON.stringify(d)); } catch (e) {} };
+  const semBarra = (u) => String(u || '').trim().replace(/\/+$/, '');
+  function cfg() {
+    const emb = window.SK_CONTA_CFG || {}, loc = ler().cfg || {};
+    return { auth: semBarra(emb.auth || loc.auth), dados: semBarra(emb.dados || loc.dados), embutido: !!(emb.auth && emb.dados) };
+  }
+  const configurado = () => { const c = cfg(); return !!(c.auth && c.dados); };
+  function salvarCfg(auth, dados) { const d = ler(); d.cfg = { auth: semBarra(auth), dados: semBarra(dados) }; gravar(d); }
+
+  function erroLegivel(st, txt) {
+    const t = String(txt || '');
+    if (st === 401 && /expired|JWT/i.test(t)) return 'A sessão venceu. Entre de novo.';
+    if (/INVALID_EMAIL_OR_PASSWORD|invalid email or password|Invalid password/i.test(t)) return 'E-mail ou senha errados.';
+    if (/USER_ALREADY_EXISTS|already exists/i.test(t)) return 'Já existe conta com esse e-mail. Toque em Entrar.';
+    if (/PASSWORD_TOO_SHORT|too short/i.test(t)) return 'A senha é curta demais (use pelo menos 8 letras/números).';
+    if (/origin|ORIGIN|trusted/i.test(t)) return 'O Neon não reconheceu este endereço. No Neon → Auth → Settings, ponha este endereço em "Trusted domains".';
+    if (/relation .* does not exist|PGRST205|schema cache/i.test(t)) return 'As tabelas ainda não existem (ou o Data API não atualizou). Rode o SQL e toque em "Refresh schema cache" no Neon.';
+    if (/permission denied|42501|row-level security/i.test(t)) return 'O banco recusou (permissão). Confira se rodou o SQL inteiro (as regras de cada dono).';
+    return 'O banco respondeu ' + st + (t ? ': ' + t.slice(0, 160) : '');
+  }
+  async function pedir(url, init) {
+    let r; try { r = await fetch(url, init); } catch (e) { throw new Error('Sem conexão com o banco (internet ou endereço errado).'); }
+    return r;
+  }
+
+  // ── login ──
+  async function auth(caminho, corpo) {
+    const c = cfg(), s = ler();
+    const h = { 'Content-Type': 'application/json' }; if (s.sessao) h.Authorization = 'Bearer ' + s.sessao;
+    const r = await pedir(c.auth + caminho, { method: corpo ? 'POST' : 'GET', credentials: 'include', headers: h, body: corpo ? JSON.stringify(corpo) : undefined });
+    const tx = await r.clone().text();
+    if (!r.ok) throw new Error(erroLegivel(r.status, tx));
+    let j = null; try { j = tx ? JSON.parse(tx) : null; } catch (e) {}
+    return { r, j };
+  }
+  function guardarSessao(r, j) {
+    const s = ler();
+    const tk = r.headers.get('set-auth-token') || (j && (j.token || (j.session && j.session.token)));
+    if (tk) s.sessao = tk;
+    const u = j && (j.user || (j.session && j.session.user)); if (u) s.usuario = { id: u.id, email: u.email, nome: u.name || '' };
+    gravar(s);
+  }
+  async function pegarJwt() {
+    const { r, j } = await auth('/get-session');
+    const jwt = r.headers.get('set-auth-jwt') || (j && j.jwt);
+    if (!j || !(j.user || j.session)) throw new Error('Não está logado.');
+    guardarSessao(r, j);
+    if (!jwt) throw new Error('O Neon não mandou a chave de acesso (JWT). Confira se o Data API está com "Use Neon Auth" ligado.');
+    const s = ler(); s.jwt = jwt; try { s.jwtExp = JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000; } catch (e) { s.jwtExp = Date.now() + 10 * 60000; } gravar(s);
+    return jwt;
+  }
+  async function jwt() { const s = ler(); if (s.jwt && s.jwtExp && Date.now() < s.jwtExp - 60000) return s.jwt; return pegarJwt(); }
+  async function criarConta(email, senha) {
+    const { r, j } = await auth('/sign-up/email', { email: email.trim().toLowerCase(), password: senha, name: email.split('@')[0] });
+    guardarSessao(r, j); await prepararTranca(email, senha); await pegarJwt().catch(() => {}); return usuario();
+  }
+  async function entrar(email, senha) {
+    const { r, j } = await auth('/sign-in/email', { email: email.trim().toLowerCase(), password: senha });
+    guardarSessao(r, j); await prepararTranca(email, senha); await pegarJwt(); return usuario();
+  }
+  async function sair() { try { await auth('/sign-out', {}); } catch (e) {} const s = ler(); delete s.sessao; delete s.jwt; delete s.jwtExp; delete s.usuario; gravar(s); await apagarTranca(); }
+  const usuario = () => ler().usuario || null;
+
+  // ── tabelas (Data API, estilo PostgREST) ──
+  async function api(metodo, tabela, consulta, corpo, prefer) {
+    const c = cfg();
+    const fazer = async (tk) => pedir(c.dados + '/' + tabela + (consulta ? '?' + consulta : ''), { method: metodo, headers: Object.assign({ Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, prefer ? { Prefer: prefer } : {}), body: corpo ? JSON.stringify(corpo) : undefined });
+    let r = await fazer(await jwt());
+    if (r.status === 401) { const s = ler(); delete s.jwt; gravar(s); r = await fazer(await pegarJwt()); }
+    const tx = await r.text();
+    if (!r.ok) throw new Error(erroLegivel(r.status, tx));
+    return tx ? JSON.parse(tx) : null;
+  }
+  const listar = (t, q) => api('GET', t, q || 'select=*&order=id.desc');
+  const inserir = (t, linha) => api('POST', t, '', linha, 'return=representation');
+  const guardar = (t, linha, conflito) => api('POST', t, 'on_conflict=' + conflito, Object.assign({}, linha, { atualizado: new Date().toISOString() }), 'resolution=merge-duplicates,return=representation');
+  const atualizar = (t, id, campos) => api('PATCH', t, 'id=eq.' + encodeURIComponent(id), Object.assign({}, campos, { atualizado: new Date().toISOString() }), 'return=representation');
+  const apagar = (t, id) => api('DELETE', t, 'id=eq.' + encodeURIComponent(id));
+
+  // ── 🔒 tranca das chaves (com a sua senha) ──
+  const DB = 'sk-conta-tranca';
+  const idb = () => new Promise((ok, erro) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error); });
+  async function prepararTranca(email, senha) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
+    const chave = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new TextEncoder().encode('sk-cofre:' + email.trim().toLowerCase()), iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    try { const db = await idb(); await new Promise((ok) => { const t = db.transaction('k', 'readwrite'); t.objectStore('k').put(chave, 'tranca'); t.oncomplete = ok; t.onerror = ok; }); } catch (e) {}
+    window.__skTranca = chave;
+  }
+  async function tranca() {
+    if (window.__skTranca) return window.__skTranca;
+    try { const db = await idb(); window.__skTranca = await new Promise((ok) => { const g = db.transaction('k').objectStore('k').get('tranca'); g.onsuccess = () => ok(g.result || null); g.onerror = () => ok(null); }); } catch (e) {}
+    if (!window.__skTranca) throw new Error('Para abrir as chaves trancadas, entre de novo com a senha.');
+    return window.__skTranca;
+  }
+  async function apagarTranca() { window.__skTranca = null; try { const db = await idb(); db.transaction('k', 'readwrite').objectStore('k').delete('tranca'); } catch (e) {} }
+  const b64 = (u8) => { let s = ''; u8.forEach((x) => { s += String.fromCharCode(x); }); return btoa(s); };
+  const deB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+  async function cifrar(texto) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await tranca(), new TextEncoder().encode(texto))); const u = new Uint8Array(12 + ct.length); u.set(iv); u.set(ct, 12); return 'v1:' + b64(u); }
+  async function decifrar(t) { const u = deB64(String(t).replace(/^v1:/, '')); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, await tranca(), u.slice(12)); return new TextDecoder().decode(pt); }
+
+  // atalhos para os apps: as chaves seguem você
+  async function chaves() { const l = await listar('sk_chaves', 'select=id,nome,valor_cifrado,atualizado&order=nome.asc'); const out = []; for (const x of l) { let v = null; try { v = await decifrar(x.valor_cifrado); } catch (e) {} out.push({ id: x.id, nome: x.nome, valor: v, atualizado: x.atualizado }); } return out; }
+  async function guardarChave(nome, valor) { return guardar('sk_chaves', { nome, valor_cifrado: await cifrar(valor) }, 'owner_id,nome'); }
+
+  window.SKConta = { cfg, configurado, salvarCfg, criarConta, entrar, sair, usuario, jwt, api, listar, inserir, guardar, atualizar, apagar, cifrar, decifrar, chaves, guardarChave, logado: () => !!(ler().sessao || ler().usuario) };
+})();
+
+</script><script >/* app.js */
+/* Cofre SK — app.js (05/12): as telas. 1) Configurar UMA vez  2) Entrar  3) Cofre + teste de sincronização */
+{
+  const $ = (i) => document.getElementById(i);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const C = window.SKConta;
+  const status = (t, tipo) => { $('status').innerHTML = (tipo === 'erro' ? '<span class="ruim">⚠ ' : tipo === 'ok' ? '<span class="bom">✅ ' : '<span>') + esc(t) + '</span>'; };
+  const so = (id) => ['t-config', 't-login', 't-cofre'].forEach((x) => { $(x).hidden = x !== id; });
+  const NOMES = ['Claude (Anthropic)', 'Gemini', 'Groq', 'OpenRouter', 'OpenAI', 'Monica', 'Perplexity', 'DeepSeek', 'Token do GitHub'];
+
+  // ── 1) configurar uma vez ──
+  function telaConfig() {
+    so('t-config'); const c = C.cfg();
+    $('t-config').innerHTML = '<div class="cx"><h2 style="margin-top:0">⚙️ Ligar ao seu banco (uma vez só)</h2>' +
+      '<p class="mut">Cole os 2 endereços que o Neon mostra (<a href="passo-a-passo.html">📖 veja o passo a passo</a>). Depois baixe o <b>config.js pronto</b> e ponha junto do app: aí ninguém mais digita isto — nem você.</p>' +
+      '<label for="c-auth">Endereço do Auth (termina em <code>/auth</code>)</label><input id="c-auth" autocomplete="off" value="' + esc(c.auth) + '" placeholder="https://ep-….neonauth….neon.tech/neondb/auth">' +
+      '<label for="c-dados">Endereço do Data API (termina em <code>/rest/v1</code>)</label><input id="c-dados" autocomplete="off" value="' + esc(c.dados) + '" placeholder="https://ep-….apirest….neon.tech/neondb/rest/v1">' +
+      '<div class="linha"><button class="bt f" id="c-salvar">💾 Guardar e testar</button><button class="bt" id="c-baixar">⬇ Baixar config.js pronto</button><button class="bt" id="c-sql">📋 Copiar o SQL das tabelas</button></div>' +
+      '<p class="mut" id="c-res"></p></div>';
+    $('c-salvar').onclick = async () => {
+      const a = $('c-auth').value.trim(), d = $('c-dados').value.trim();
+      if (!/^https:\/\/.+\/auth\/?$/.test(a) || !/^https:\/\/.+\/rest\/v1\/?$/.test(d)) { $('c-res').innerHTML = '<span class="ruim">⚠ Confira: o 1º termina em /auth e o 2º em /rest/v1.</span>'; return; }
+      C.salvarCfg(a, d); $('c-res').textContent = '⏳ Testando…';
+      try { const r = await fetch(a.replace(/\/+$/, '') + '/get-session', { credentials: 'include' }); $('c-res').innerHTML = r.ok || r.status === 401 ? '<span class="bom">✅ O Auth respondeu. Agora crie a sua conta.</span>' : '<span class="ruim">⚠ O Auth respondeu ' + r.status + '. Confira o endereço e os "Trusted domains".</span>'; if (r.ok || r.status === 401) setTimeout(inicio, 900); }
+      catch (e) { $('c-res').innerHTML = '<span class="ruim">⚠ Não consegui falar com o Auth. Confira o endereço e, no Neon → Auth → Settings, ponha <b>' + esc(location.origin) + '</b> em "Trusted domains".</span>'; }
+    };
+    $('c-baixar').onclick = () => {
+      const c2 = C.cfg(); if (!c2.auth) return status('Guarde os endereços primeiro.', 'erro');
+      const t = "/* Cofre SK — onde fica o seu banco (Neon). Pronto: só o e-mail e a senha na tela. */\nwindow.SK_CONTA_CFG = {\n  auth: '" + c2.auth + "',\n  dados: '" + c2.dados + "',\n};\n";
+      const u = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })), el = document.createElement('a'); el.href = u; el.download = 'config.js'; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+      status('config.js baixado: troque o config.js do app por este (no GitHub ou no zip).', 'ok');
+    };
+    $('c-sql').onclick = async () => { try { const t = await (await fetch('tabelas.sql')).text(); await navigator.clipboard.writeText(t); status('SQL copiado. Cole no "SQL Editor" do Neon e toque em Run.', 'ok'); } catch (e) { status('Abra o arquivo tabelas.sql e copie o texto dele.', 'erro'); } };
+  }
+
+  // ── 2) entrar ──
+  function telaLogin() {
+    so('t-login'); $('sair').hidden = true; $('quem').textContent = '';
+    $('t-login').innerHTML = '<div class="cx"><h2 style="margin-top:0">Entrar</h2>' +
+      '<label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" inputmode="email">' +
+      '<label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password">' +
+      '<div class="linha"><button class="bt f" id="l-entrar">🔑 Entrar</button><button class="bt" id="l-criar">✨ Criar conta (1ª vez)</button></div>' +
+      '<p class="mut">A senha também <b>tranca as suas chaves</b>. Se um dia esquecer a senha, as chaves trancadas não abrem — aí é só colocar de novo.</p>' +
+      (C.cfg().embutido ? '' : '<p class="mut"><button class="bt pq" id="l-cfg">⚙️ Trocar o banco</button></p>') + '</div>';
+    const vai = async (criar) => {
+      const e = $('l-email').value.trim(), s = $('l-senha').value;
+      if (!/\S+@\S+\.\S+/.test(e) || s.length < 8) return status('Escreva o e-mail e uma senha com pelo menos 8 letras/números.', 'erro');
+      status(criar ? 'Criando a conta…' : 'Entrando…');
+      try { await (criar ? C.criarConta(e, s) : C.entrar(e, s)); status(criar ? 'Conta criada!' : 'Entrou!', 'ok'); telaCofre(); }
+      catch (er) { status(er.message, 'erro'); }
+    };
+    $('l-entrar').onclick = () => vai(false); $('l-criar').onclick = () => vai(true);
+    $('l-senha').onkeydown = (e) => { if (e.key === 'Enter') vai(false); };
+    if ($('l-cfg')) $('l-cfg').onclick = telaConfig;
+  }
+
+  // ── 3) o cofre ──
+  async function telaCofre() {
+    so('t-cofre'); const u = C.usuario() || {}; $('quem').textContent = u.email || ''; $('sair').hidden = false;
+    $('t-cofre').innerHTML = '<h2>🔑 Minhas chaves</h2><p class="mut">Trancadas com a sua senha. Entre com o mesmo e-mail no outro aparelho e elas estão lá.</p><div class="cx" id="k-lista">⏳</div>' +
+      '<div class="cx"><label for="k-nome">Nome</label><input id="k-nome" list="k-sug" placeholder="ex.: Claude (Anthropic)"><datalist id="k-sug">' + NOMES.map((n) => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+      '<label for="k-valor">A chave</label><input id="k-valor" type="password" autocomplete="off" placeholder="cole aqui (não cole em chat!)"><div class="linha"><button class="bt f" id="k-guardar">💾 Guardar no cofre</button></div></div>' +
+      '<h2>📝 Teste de sincronização</h2><p class="mut">Escreva aqui no celular e toque em 🔄 no computador (ou o contrário). Se aparecer lá, está funcionando.</p>' +
+      '<div class="cx"><div class="linha" style="margin-top:0"><input id="n-texto" placeholder="escreva qualquer coisa" style="flex:1"><button class="bt f" id="n-add">＋</button><button class="bt" id="atualizar">🔄</button></div><div id="n-lista" style="margin-top:8px">⏳</div></div>';
+    $('k-guardar').onclick = async () => {
+      const n = $('k-nome').value.trim(), v = $('k-valor').value.trim(); if (!n || !v) return status('Escreva o nome e cole a chave.', 'erro');
+      status('Trancando e guardando…'); try { await C.guardarChave(n, v); $('k-valor').value = ''; status('🔑 ' + n + ' guardada no cofre.', 'ok'); carregar(); } catch (e) { status(e.message, 'erro'); }
+    };
+    $('n-add').onclick = async () => { const t = $('n-texto').value.trim(); if (!t) return; try { await C.inserir('sk_notas', { texto: t }); $('n-texto').value = ''; carregar(); } catch (e) { status(e.message, 'erro'); } };
+    $('atualizar').onclick = carregar;
+    carregar();
+  }
+  let chavesVis = [];
+  async function carregar() {
+    try {
+      const [ks, ns] = await Promise.all([C.chaves(), C.listar('sk_notas', 'select=id,texto,criado&order=criado.desc&limit=30')]);
+      chavesVis = ks;
+      $('k-lista').innerHTML = ks.length ? ks.map((k, i) => '<div class="item"><span><b>' + esc(k.nome) + '</b><br><small>' + (k.valor == null ? '🔒 trancada com outra senha' : '••••••' + esc(k.valor.slice(-4))) + ' · ' + new Date(k.atualizado).toLocaleString('pt-BR') + '</small></span>' + (k.valor != null ? '<button class="bt pq" data-cp="' + i + '">📋</button>' : '') + '<button class="bt pq" data-ap="' + k.id + '">🗑</button></div>').join('') : '<p class="mut">Nenhuma chave ainda.</p>';
+      $('n-lista').innerHTML = ns.length ? ns.map((n) => '<div class="item"><span>' + esc(n.texto) + '<br><small>' + new Date(n.criado).toLocaleString('pt-BR') + '</small></span><button class="bt pq" data-nap="' + n.id + '">🗑</button></div>').join('') : '<p class="mut">Nada ainda.</p>';
+      status('Sincronizado às ' + new Date().toLocaleTimeString('pt-BR'), 'ok');
+    } catch (e) { status(e.message, 'erro'); if (/Entre de novo|Não está logado/.test(e.message)) telaLogin(); }
+  }
+  document.addEventListener('click', async (e) => {
+    const cp = e.target.closest('[data-cp]'), ap = e.target.closest('[data-ap]'), nap = e.target.closest('[data-nap]');
+    if (cp) { try { await navigator.clipboard.writeText(chavesVis[+cp.dataset.cp].valor); status('📋 Copiada.', 'ok'); } catch (er) { status('Não consegui copiar.', 'erro'); } }
+    if (ap) { if (!confirm('Apagar esta chave do cofre?')) return; try { await C.apagar('sk_chaves', ap.dataset.ap); carregar(); } catch (er) { status(er.message, 'erro'); } }
+    if (nap) { try { await C.apagar('sk_notas', nap.dataset.nap); carregar(); } catch (er) { status(er.message, 'erro'); } }
+  });
+  $('sair').onclick = async () => { await C.sair(); status('Saiu.'); telaLogin(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('t-cofre').hidden) carregar(); });
+
+  function inicio() { if (!C.configurado()) return telaConfig(); if (C.logado()) return telaCofre(); telaLogin(); }
+  inicio();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+</script></body></html>

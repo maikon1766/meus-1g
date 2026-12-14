@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script id="sem-cache">if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})}).catch(function(){});</script>
+<style id="tela-firme">html,body{overscroll-behavior:none}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>✂️ Dividir e Juntar</title>
+<script src="../lib/jszip.min.js"></script>
+<style>
+:root{--bg:#0f172a;--bg2:#16213a;--bg3:#1e2b48;--tx:#e6edf8;--mu:#9fb0cc;--li:#2b3a5c;--az:#3b82f6;--ok:#34d399;--er:#f87171;--am:#fbbf24;--mono:ui-monospace,Consolas,Menlo,monospace}
+*{box-sizing:border-box}html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px}
+h1{font-size:1.15rem;margin:0 0 4px}h2{font-size:1.02rem;margin:0 0 6px}
+.muted{color:var(--mu)}.peq{font-size:.86rem}
+.card{background:var(--bg2);border:1px solid var(--li);border-radius:14px;padding:12px;margin-bottom:12px}
+.btn{font:inherit;padding:9px 14px;min-height:42px;border-radius:10px;border:1px solid var(--li);background:var(--bg3);color:var(--tx);cursor:pointer}
+.btn.p{background:var(--az);border-color:var(--az);color:#fff;font-weight:600}
+.abas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.aba{font:inherit;padding:8px 14px;border-radius:99px;border:1px solid var(--li);background:var(--bg3);color:var(--tx);cursor:pointer}
+.aba.on{background:var(--az);border-color:var(--az);color:#fff}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=number],select{background:var(--bg);color:var(--tx);border:1px solid var(--li);border-radius:10px;padding:8px 10px;font:inherit;min-height:42px}
+.log{white-space:pre-wrap;font-family:var(--mono);font-size:.8rem;background:var(--bg);border:1px solid var(--li);border-radius:10px;padding:10px;margin-top:10px;max-height:45vh;overflow:auto}
+.ok{color:var(--ok)}.er{color:var(--er)}.am{color:var(--am)}
+section[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="card"><h1>✂️ Dividir e 🧩 Juntar</h1><div class="muted peq">Faz aqui mesmo, sem Termux e sem Python, o que os kits <code>juntar.py</code> e os divisores faziam. Nada sai do aparelho.</div></div>
+
+<div class="abas">
+  <button class="aba on" data-a="juntar">🧩 Projeto → 1 HTML</button>
+  <button class="aba" data-a="dividir">✂️ 1 HTML → projeto</button>
+  <button class="aba" data-a="partes">📄 Arquivo grande → partes</button>
+  <button class="aba" data-a="colar">🔗 Partes → 1 arquivo</button>
+</div>
+
+<section data-p="juntar" class="card">
+  <h2>🧩 Juntar um projeto num HTML único</h2>
+  <p class="muted peq">Escolha o <b>ZIP do projeto</b> (com index.html + pastas css/js/imagens) ou vários arquivos. Cada CSS, JS e imagem vai para dentro do HTML. Sai um arquivo só, que abre em qualquer lugar.</p>
+  <div class="linha"><button class="btn p" id="jEsc">📂 Escolher ZIP ou arquivos</button><label class="peq"><input type="checkbox" id="jImg" checked> colocar imagens dentro</label></div>
+  <input type="file" id="jArq" multiple hidden>
+  <div id="jLog" class="log" hidden></div>
+</section>
+
+<section data-p="dividir" class="card" hidden>
+  <h2>✂️ Dividir um HTML grande em pedaços</h2>
+  <p class="muted peq">Cada <code>&lt;style&gt;</code> vira um arquivo em <b>css/</b> e cada <code>&lt;script&gt;</code> vira um arquivo em <b>js/</b>. O index.html fica pequeno e chama os pedaços. Scripts de dados (<code>type="text/plain"</code>, JSON) ficam onde estão, para nada quebrar.</p>
+  <div class="linha"><button class="btn p" id="dEsc">📂 Escolher o HTML</button><label class="peq"><input type="checkbox" id="dImg" checked> tirar imagens embutidas para img/</label></div>
+  <input type="file" id="dArq" accept=".html,.htm" hidden>
+  <div id="dLog" class="log" hidden></div>
+</section>
+
+<section data-p="partes" class="card" hidden>
+  <h2>📄 Cortar arquivo grande em partes</h2>
+  <p class="muted peq">Bom para mandar para a IA aos pedaços. Corta sempre no fim de uma linha (nunca no meio de uma palavra). Cada parte ganha cabeçalho “PARTE 2 de 7”.</p>
+  <div class="linha"><label>Tamanho de cada parte: <input type="number" id="pTam" value="60" min="1" style="width:90px"> mil caracteres</label></div>
+  <div class="linha" style="margin-top:8px"><button class="btn p" id="pEsc">📂 Escolher arquivo</button><label class="peq"><input type="checkbox" id="pCab" checked> cabeçalho em cada parte</label></div>
+  <input type="file" id="pArq" hidden>
+  <div id="pLog" class="log" hidden></div>
+</section>
+
+<section data-p="colar" class="card" hidden>
+  <h2>🔗 Juntar partes num arquivo só</h2>
+  <p class="muted peq">Escolha as partes (ou um ZIP com elas). Eu ponho na ordem pelo número do nome (parte-1, parte-2, …), tiro os cabeçalhos “PARTE x de y” e junto.</p>
+  <div class="linha"><button class="btn p" id="cEsc">📂 Escolher partes ou ZIP</button></div>
+  <input type="file" id="cArq" multiple hidden>
+  <div id="cLog" class="log" hidden></div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const E = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  document.querySelectorAll('.aba').forEach((b) => (b.onclick = () => { document.querySelectorAll('.aba').forEach((x) => x.classList.toggle('on', x === b)); document.querySelectorAll('section[data-p]').forEach((s) => (s.hidden = s.dataset.p !== b.dataset.a)); }));
+  function baixar(n, b) { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+  function log(id, html) { const l = $(id); l.hidden = false; l.innerHTML = html; }
+  const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', mp3: 'audio/mpeg', wav: 'audio/wav', json: 'application/json' };
+  const ext = (p) => (p.split('?')[0].split('#')[0].split('.').pop() || '').toLowerCase();
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const norm = (p) => { const out = []; for (const x of p.replace(/\\/g, '/').split('/')) { if (x === '..') out.pop(); else if (x && x !== '.') out.push(x); } return out.join('/'); };
+
+  // ════════ 🧩 JUNTAR (igual ao juntar.py) ════════
+  $('#jEsc').onclick = () => $('#jArq').click();
+  $('#jArq').onchange = async (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) try { await juntar(fs); } catch (er) { log('#jLog', '<span class="er">❌ ' + E(er.message) + '</span>'); } };
+  async function lerProjeto(fs) {
+    const arq = new Map(); let nome = 'projeto';
+    for (const f of fs) {
+      if (/\.zip$/i.test(f.name)) { nome = f.name.replace(/\.zip$/i, ''); const z = await JSZip.loadAsync(f); for (const o of Object.values(z.files)) if (!o.dir && !/(^|\/)(node_modules|\.git)\//.test(o.name)) arq.set(norm(o.name), await o.async('uint8array')); }
+      else arq.set(norm(f.webkitRelativePath || f.name), new Uint8Array(await f.arrayBuffer()));
+    }
+    return { arq, nome };
+  }
+  async function juntar(fs) {
+    log('#jLog', '⏳ Lendo…');
+    const { arq, nome } = await lerProjeto(fs);
+    const idx = [...arq.keys()].filter((p) => /(^|\/)index\.html?$/i.test(p)).sort((a, b) => a.split('/').length - b.split('/').length)[0] || [...arq.keys()].find((p) => /\.html?$/i.test(p));
+    if (!idx) throw new Error('não achei nenhum index.html');
+    const pasta = idx.includes('/') ? idx.slice(0, idx.lastIndexOf('/') + 1) : '';
+    const dec = new TextDecoder('utf-8');
+    const usados = [], faltando = [], comImg = $('#jImg').checked;
+    const achar = (rel, base) => { if (/^(https?:)?\/\//i.test(rel) || /^(data|blob|mailto|tel|javascript):/i.test(rel)) return null; const p = norm((rel.startsWith('/') ? pasta : base) + rel.split('?')[0].split('#')[0]); if (arq.has(p)) { usados.push(p); return p; } faltando.push(rel); return null; };
+    const dataUri = (p) => 'data:' + (MIME[ext(p)] || 'application/octet-stream') + ';base64,' + b64(arq.get(p));
+    const cssDentro = (css, base) => comImg ? css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => { const p = achar(u, base); return p ? 'url("' + dataUri(p) + '")' : m; }) : css;
+    let html = dec.decode(arq.get(idx));
+    // CSS
+    html = html.replace(/<link\b[^>]*>/gi, (tag) => {
+      if (!/rel\s*=\s*["']?stylesheet/i.test(tag)) {
+        if (comImg && /rel\s*=\s*["']?(icon|shortcut icon|apple-touch-icon)/i.test(tag)) { const h = (tag.match(/href\s*=\s*["']([^"']+)/i) || [])[1]; const p = h && achar(h, pasta); if (p) return tag.replace(h, dataUri(p)); }
+        return tag;
+      }
+      const h = (tag.match(/href\s*=\s*["']([^"']+)/i) || [])[1]; const p = h && achar(h, pasta);
+      if (!p) return tag;
+      const base = p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '';
+      return '<style>/* ' + h + ' */\n' + cssDentro(dec.decode(arq.get(p)), base) + '\n</style>';
+    });
+    // JS
+    html = html.replace(/<script\b([^>]*)\bsrc\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (tag, a, src, b) => {
+      const p = achar(src, pasta); if (!p) return tag;
+      const js = dec.decode(arq.get(p)).replace(/<\/script/gi, '<\\/script');
+      return '<script' + a + b + '>/* ' + src + ' */\n' + js + '\n<\/script>';
+    });
+    // imagens do HTML e estilos dentro do próprio HTML
+    if (comImg) {
+      html = html.replace(/(<(?:img|source|audio|video)\b[^>]*\bsrc\s*=\s*["'])([^"']+)(["'])/gi, (m, a, s, b) => { const p = achar(s, pasta); return p ? a + dataUri(p) + b : m; });
+      html = html.replace(/<style>([\s\S]*?)<\/style>/gi, (m, css) => '<style>' + cssDentro(css, pasta) + '</style>');
+    }
+    // manifest e service worker não servem num arquivo único
+    html = html.replace(/<link\b[^>]*rel\s*=\s*["']?manifest[^>]*>/gi, '<!-- manifest tirado: arquivo único -->');
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    baixar(nome + '-UNICO.html', blob);
+    const sobra = [...arq.keys()].filter((p) => p !== idx && !usados.includes(p) && /\.(css|js|png|jpe?g|svg|gif|webp)$/i.test(p));
+    log('#jLog', '<span class="ok">✅ Pronto: ' + E(nome) + '-UNICO.html (' + (blob.size / 1024).toFixed(0) + ' KB) — baixado.</span>\n\nIndex usado: ' + E(idx) + '\nColocados dentro: ' + [...new Set(usados)].length +
+      (faltando.length ? '\n<span class="am">⚠ Não achei (ficaram como link): ' + E([...new Set(faltando)].join(', ')) + '</span>' : '') +
+      (sobra.length ? '\n<span class="muted">Arquivos do ZIP que o index não chama (não entraram): ' + E(sobra.slice(0, 30).join(', ')) + (sobra.length > 30 ? '…' : '') + '</span>' : '') +
+      (/serviceWorker\.register/.test(html) ? '\n<span class="muted">ℹ O código registra um service worker: num arquivo único isso só dá um aviso no console, não atrapalha.</span>' : ''));
+  }
+
+  // ════════ ✂️ DIVIDIR ════════
+  $('#dEsc').onclick = () => $('#dArq').click();
+  $('#dArq').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) try { await dividir(f); } catch (er) { log('#dLog', '<span class="er">❌ ' + E(er.message) + '</span>'); } };
+  async function dividir(f) {
+    let html = await f.text(); const z = new JSZip(); const nome = f.name.replace(/\.html?$/i, '');
+    let nc = 0, nj = 0, ni = 0, fic = 0; const comImg = $('#dImg').checked;
+    html = html.replace(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi, (m, at, css) => {
+      if (/\bmedia\s*=/.test(at) || css.trim().length < 40) return m;
+      nc++; const n = 'css/estilo-' + nc + '.css'; z.file(n, css.trim() + '\n'); return '<link rel="stylesheet" href="' + n + '">';
+    });
+    html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (m, at, js) => {
+      if (/\bsrc\s*=/.test(at)) return m;
+      const tipo = (at.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1] || '';
+      if (tipo && !/^(text\/javascript|application\/javascript|module)$/i.test(tipo)) { fic++; return m; } // dados: ficam
+      if (js.trim().length < 80) return m;
+      nj++; const n = 'js/script-' + String(nj).padStart(2, '0') + '.js';
+      z.file(n, js.replace(/<\\\/script/gi, '<\/script').trim() + '\n');
+      return '<script' + at + ' src="' + n + '"><\/script>';
+    });
+    if (comImg) html = html.replace(/data:(image\/(png|jpe?g|gif|webp|svg\+xml));base64,([A-Za-z0-9+/=]{2000,})/g, (m, mime, t, dados) => {
+      ni++; const e2 = t === 'svg+xml' ? 'svg' : t === 'jpeg' ? 'jpg' : t; const n = 'img/imagem-' + ni + '.' + e2;
+      const bin = atob(dados), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); z.file(n, u8); return n;
+    });
+    z.file('index.html', html);
+    z.file('LEIA-ME.txt', 'Projeto dividido a partir de ' + f.name + '\n\nindex.html chama: ' + nc + ' CSS, ' + nj + ' JS' + (ni ? ', ' + ni + ' imagens' : '') + '.\nPara juntar de novo num arquivo só: 🧩 Projeto → 1 HTML (mesma ferramenta).\nImportante: abra pelo Laboratório, pelo Mini SK ou por um servidorzinho — alguns navegadores não deixam um HTML local chamar arquivos ao lado.\n');
+    const blob = await z.generateAsync({ type: 'blob' }); baixar(nome + '-dividido.zip', blob);
+    log('#dLog', '<span class="ok">✅ ' + E(nome) + '-dividido.zip baixado.</span>\n\n🎨 CSS separados: ' + nc + '\n📜 JS separados: ' + nj + (ni ? '\n🖼 Imagens tiradas: ' + ni : '') + (fic ? '\nℹ Scripts de dados que ficaram no index (de propósito): ' + fic : '') + '\n📄 index.html: ' + (html.length / 1024).toFixed(0) + ' KB');
+  }
+
+  // ════════ 📄 PARTES ════════
+  $('#pEsc').onclick = () => $('#pArq').click();
+  $('#pArq').onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const t = await f.text(), lim = Math.max(1, +$('#pTam').value || 60) * 1000, partes = [];
+    let ini = 0;
+    while (ini < t.length) { let fim = Math.min(ini + lim, t.length); if (fim < t.length) { const q = t.lastIndexOf('\n', fim); if (q > ini + lim * 0.5) fim = q + 1; } partes.push(t.slice(ini, fim)); ini = fim; }
+    const z = new JSZip(), base = f.name.replace(/\.[^.]+$/, ''), ex = (f.name.match(/\.[^.]+$/) || ['.txt'])[0], cab = $('#pCab').checked;
+    partes.forEach((p, i) => z.file(base + '-parte-' + String(i + 1).padStart(2, '0') + ex, (cab ? '===== PARTE ' + (i + 1) + ' de ' + partes.length + ' — ' + f.name + ' =====\n' : '') + p));
+    baixar(base + '-partes.zip', await z.generateAsync({ type: 'blob' }));
+    log('#pLog', '<span class="ok">✅ ' + partes.length + ' partes em ' + E(base) + '-partes.zip</span>\n' + partes.map((p, i) => 'Parte ' + (i + 1) + ': ' + p.length.toLocaleString('pt-BR') + ' caracteres').join('\n'));
+  };
+
+  // ════════ 🔗 COLAR PARTES ════════
+  $('#cEsc').onclick = () => $('#cArq').click();
+  $('#cArq').onchange = async (e) => {
+    const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+    let itens = [];
+    for (const f of fs) { if (/\.zip$/i.test(f.name)) { const z = await JSZip.loadAsync(f); for (const o of Object.values(z.files)) if (!o.dir) itens.push({ nome: o.name.split('/').pop(), t: await o.async('string') }); } else itens.push({ nome: f.name, t: await f.text() }); }
+    const num = (n) => { const m = n.match(/(\d+)(?!.*\d)/); return m ? +m[1] : 0; };
+    itens.sort((a, b) => num(a.nome) - num(b.nome) || a.nome.localeCompare(b.nome));
+    const tudo = itens.map((x) => x.t.replace(/^===== PARTE \d+ de \d+[^\n]*\n/, '')).join('');
+    const nome = (itens[0].nome.replace(/-parte-\d+/i, '').replace(/[-_ ]?\d+(?=\.[^.]+$)/, '')) || 'juntado.txt';
+    baixar(nome, new Blob([tudo], { type: 'text/plain;charset=utf-8' }));
+    log('#cLog', '<span class="ok">✅ ' + itens.length + ' partes juntadas em ' + E(nome) + ' (' + tudo.length.toLocaleString('pt-BR') + ' caracteres).</span>\nOrdem usada:\n' + itens.map((x, i) => (i + 1) + '. ' + E(x.nome)).join('\n'));
+  };
+  window.__dj = { juntar, dividir };
+})();
+</script>
+</body>
+</html>

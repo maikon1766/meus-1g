@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juntador de Projetos — Plus</title>
+<style>
+html,body{overscroll-behavior:none}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; padding: 16px; }
+h1 { text-align: center; color: #00d4ff; margin-bottom: 6px; font-size: 1.4em; }
+.sub { text-align: center; color: #aaa; font-size: 0.85em; margin-bottom: 18px; }
+.card { background: #16213e; border-radius: 12px; padding: 16px; margin-bottom: 14px; border: 1px solid #0f3460; min-width: 0; }
+.card h2 { color: #00d4ff; font-size: 1em; margin-bottom: 12px; }
+#dropZone { border: 2px dashed #00d4ff; border-radius: 10px; padding: 26px; text-align: center; cursor: pointer; background: #0d1b2a; }
+#dropZone.dragover { background: #1a3a5c; }
+#dropZone .icon { font-size: 2.4em; }
+#dropZone p { color: #aaa; font-size: 0.9em; margin-top: 8px; }
+#fileInput { display: none; }
+.lista-arquivos { margin-top: 14px; }
+.arquivo-item { background: #0d1b2a; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid #0f3460; font-size: 0.85em; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.arquivo-item.off { opacity: .45; }
+.arquivo-item.princ { border-color: #ffd54f; }
+.linha1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.arquivo-nome { color: #00d4ff; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.arquivo-tipo { background: #0f3460; border-radius: 10px; padding: 2px 8px; font-size: 0.75em; color: #aaa; white-space: nowrap; }
+.mini { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini button { padding: 5px 9px; font-size: 0.8em; background: #0f3460; color: #eee; font-weight: normal; }
+.mini button.x { background: #f44336; color: #fff; }
+.mini button.star { background: #5d4a00; color: #ffd54f; }
+.mini button.star.on { background: #ffd54f; color: #000; }
+pre.ver { max-height: 240px; overflow: auto; background: #0a1420; border-radius: 6px; padding: 8px; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; color: #cfe; }
+button { padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9em; font-weight: bold; }
+button:disabled { opacity: 0.4; }
+.btn-blue { background: #00d4ff; color: #000; } .btn-green { background: #00c853; color: #000; } .btn-red { background: #f44336; color: #fff; } .btn-yel { background: #ffd54f; color: #000; }
+.btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.opcoes { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.opcao { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88em; color: #ccc; cursor: pointer; }
+.opcao input { accent-color: #00d4ff; width: 18px; height: 18px; flex: none; margin-top: 1px; }
+#resultBox, #diagBox { display: none; }
+#resultCode { width: 100%; min-height: 180px; background: #0d1b2a; color: #eee; border: 1px solid #0f3460; border-radius: 8px; padding: 10px; font-size: 0.78em; font-family: monospace; }
+.stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.badge { background: #0f3460; border-radius: 20px; padding: 4px 12px; font-size: 0.8em; color: #00d4ff; }
+.dica { background: #0f3460; border-left: 3px solid #ff9800; padding: 10px 12px; border-radius: 0 8px 8px 0; font-size: 0.82em; color: #bbb; margin-top: 10px; }
+.dica strong { color: #ff9800; }
+#log { background: #0d1b2a; border-radius: 8px; padding: 10px; font-size: 0.78em; font-family: monospace; color: #69f0ae; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow-y: auto; margin-top: 10px; display: none; }
+#log .e { color: #ff8a80; } #log .a { color: #ffd54f; }
+.dg { border-top: 1px solid #0f3460; padding: 7px 0; font-size: 0.84em; overflow-wrap: anywhere; }
+.dg:first-child { border-top: 0; }
+.vm { color: #ff8a80; } .am { color: #ffd54f; } .vd { color: #69f0ae; } .mu { color: #9ab; }
+</style>
+</head>
+<body>
+
+<h1>🔧 Juntador de Projetos — Plus</h1>
+<p class="sub">O juntador do Claude 4.6 + ordem ↑↓, qualquer arquivo, .zip, prévia, teste na hora e o que estica/trava em cada página</p>
+
+<div class="card">
+  <h2>📁 1. Adicione os arquivos do projeto</h2>
+  <div id="dropZone">
+    <div class="icon">📂</div>
+    <p>Toque aqui (ou arraste) — qualquer arquivo, vários de uma vez, ou o <b>.zip</b> do projeto</p>
+  </div>
+  <input type="file" id="fileInput" multiple>
+  <div class="lista-arquivos" id="listaArquivos"></div>
+</div>
+
+<div class="card">
+  <h2>⚙️ 2. Opções de junção</h2>
+  <div class="opcoes">
+    <label class="opcao"><input type="checkbox" id="optCSS" checked> Embutir CSS nos &lt;style&gt;</label>
+    <label class="opcao"><input type="checkbox" id="optJS" checked> Embutir JS nos &lt;script&gt; (na ordem da lista: o de cima roda primeiro)</label>
+    <label class="opcao"><input type="checkbox" id="optComentarios" checked> Comentários de separação</label>
+  </div>
+  <h2 style="margin-top:14px">🔧 Corretor de tela (vale para TODAS as páginas, inclusive as de dentro dos .js)</h2>
+  <div class="opcoes" id="optsCor">
+    <label class="opcao"><input type="checkbox" id="optChiclete" checked> <span><b>🫧 Sem Chiclete</b> — tira as travas antigas (tela-firme) e desliga o efeito de esticar, sem segurar o dedo</span></label>
+    <label class="opcao"><input type="checkbox" data-c="viewport" checked> <span><b>📐 Sem zoom de pinça</b> — a tela não aumenta quando encosta dois dedos (meta viewport)</span></label>
+    <label class="opcao"><input type="checkbox" data-c="lado" checked> <span><b>↔️ Sem rolar para o lado</b> — corta o que passa da largura da tela (overflow-x)</span></label>
+    <label class="opcao"><input type="checkbox" data-c="toque" checked> <span><b>👆 Toque duplo sem zoom</b> — dois toques rápidos não aumentam a tela (touch-action)</span></label>
+    <label class="opcao"><input type="checkbox" data-c="fonte" checked> <span><b>🔠 Letra não cresce sozinha</b> — o celular não aumenta a fonte por conta própria</span></label>
+    <label class="opcao"><input type="checkbox" data-c="pwa" checked> <span><b>📱 Metas de app</b> — cor da barra e "abrir como app"</span></label>
+    <label class="opcao"><input type="checkbox" data-c="selecao"> <span><b>✋ Sem seleção acidental</b> — não marca texto sem querer (deixe DESLIGADO se você copia texto do app)</span></label>
+    <label class="opcao"><input type="checkbox" data-c="rolagem"> <span><b>🧲 Rolagem suave iOS nas listas</b> — ⚠️ pode criar caixinhas que rolam por dentro; só ligue se for iPhone</span></label>
+  </div>
+  <div class="btns"><button class="btn-green" id="btnCorrigirTudo" disabled>🔧 Consertar todas as páginas e baixar o projeto (.zip)</button></div>
+  <div class="dica"><strong>⭐ Principal:</strong> toque na ⭐ do .html que é a página principal (se não marcar, uso o index.html). <strong>↑ ↓</strong> mudam a ordem. Desmarque ☑ o que não quer juntar.</div>
+</div>
+
+<div class="card">
+  <h2>🚀 3. Juntar tudo</h2>
+  <div class="btns">
+    <button class="btn-blue" id="btnJuntar" disabled>⚡ Juntar Arquivos</button>
+    <button class="btn-yel" id="btnDiag" disabled>🔍 O que estica / trava</button>
+    <button class="btn-red" id="btnLimpar">🗑️ Limpar</button>
+  </div>
+  <div id="log"></div>
+</div>
+
+<div class="card" id="diagBox">
+  <h2>🔍 Página por página: estica ou trava?</h2>
+  <div id="diag"></div>
+</div>
+
+<div class="card" id="resultBox">
+  <h2>✅ 4. Resultado</h2>
+  <div class="stats"><span class="badge" id="statArquivos"></span><span class="badge" id="statLinhas"></span><span class="badge" id="statTamanho"></span></div>
+  <div class="btns" style="margin:0 0 10px">
+    <button class="btn-yel" id="btnTestar">🧪 Testar agora (abre e mostra os erros)</button>
+    <button class="btn-blue" id="btnPrevia">👁 Prévia</button>
+  </div>
+  <textarea id="resultCode" readonly></textarea>
+  <div class="btns">
+    <button class="btn-green" id="btnBaixar">⬇️ Baixar HTML Unificado</button>
+    <button class="btn-blue" id="btnCopiar">📋 Copiar Código</button>
+    <button class="btn-blue" id="btnShare" hidden>📤 Enviar</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+'use strict';
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (b) => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const BIN = /\.(png|jpe?g|gif|webp|ico|bmp|pdf|zip|apk|exe|woff2?|ttf|otf|mp3|mp4|wav|ogg|webm|jar)$/i;
+const ICO = (n) => /\.html?$/i.test(n) ? '🌐' : /\.css$/i.test(n) ? '🎨' : /\.(m?js|cjs)$/i.test(n) ? '⚡' : /\.json$/i.test(n) ? '📋' : /\.md$/i.test(n) ? '📖' : /\.(py|bat|sh|ps1)$/i.test(n) ? '⚙️' : BIN.test(n) ? '🖼' : '📄';
+// arquivos: [{nome, texto|bin, usar}]
+let arquivos = [], principal = null, resultado = '', ultimo = null;
+
+// ---------- entrada ----------
+const dz = $('dropZone');
+dz.onclick = () => $('fileInput').click();
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('dragover'); adicionar([...e.dataTransfer.files]); });
+$('fileInput').onchange = (e) => { adicionar([...e.target.files]); e.target.value = ''; };
+function por(nome, v) {
+  nome = nome.replace(/\\/g, '/').replace(/^\.?\/+/, '');
+  const i = arquivos.findIndex((a) => a.nome === nome);
+  const o = Object.assign({ nome, usar: true }, v);
+  if (i >= 0) arquivos[i] = o; else arquivos.push(o);
+}
+async function adicionar(fs) {
+  for (const f of fs) {
+    try {
+      if (/\.zip$/i.test(f.name)) {
+        if (!window.JSZip) { log('Para abrir .zip precisa de internet na 1ª vez.', 'e'); continue; }
+        const z = await JSZip.loadAsync(f); const ns = Object.keys(z.files).filter((k) => !z.files[k].dir && !/(^|\/)(node_modules|\.git)\//.test(k));
+        const raiz = ns.length && ns.every((k) => k.includes('/') && k.split('/')[0] === ns[0].split('/')[0]) ? ns[0].split('/')[0] + '/' : '';
+        for (const k of ns) { const n = k.slice(raiz.length); if (BIN.test(n)) por(n, { bin: await z.files[k].async('uint8array') }); else por(n, { texto: await z.files[k].async('string') }); }
+        log('📦 ' + f.name + ': ' + ns.length + ' arquivos');
+      } else if (BIN.test(f.name)) por(f.name, { bin: new Uint8Array(await f.arrayBuffer()) });
+      else por(f.name, { texto: await f.text() });
+    } catch (x) { log('❌ ' + f.name + ': ' + x.message, 'e'); }
+  }
+  render();
+}
+
+// ---------- lista ----------
+function render() {
+  const L = $('listaArquivos');
+  L.innerHTML = arquivos.map((a, i) => {
+    const t = a.bin ? a.bin.length : new Blob([a.texto]).size, h = /\.html?$/i.test(a.nome);
+    return '<div class="arquivo-item' + (a.usar ? '' : ' off') + (principal === a.nome ? ' princ' : '') + '" data-i="' + i + '">' +
+      '<div class="linha1"><input type="checkbox" data-a="usar"' + (a.usar ? ' checked' : '') + '><span class="arquivo-nome">' + ICO(a.nome) + ' ' + esc(a.nome) + '</span><span class="arquivo-tipo">' + (a.nome.split('.').pop() || '?').toUpperCase() + ' • ' + fmt(t) + '</span></div>' +
+      '<div class="mini">' + (h ? '<button class="star' + (principal === a.nome ? ' on' : '') + '" data-a="princ">⭐ Principal</button>' : '') +
+      '<button data-a="sobe">↑</button><button data-a="desce">↓</button>' + (a.texto != null ? '<button data-a="ver">👁 Ver</button>' : '') +
+      (h ? '<button data-a="abrir">▶ Abrir só esta</button>' : '') + '<button class="x" data-a="tirar">✕</button></div><pre class="ver" hidden></pre></div>';
+  }).join('');
+  $('btnJuntar').disabled = $('btnDiag').disabled = $('btnCorrigirTudo').disabled = !arquivos.some((a) => a.usar);
+}
+$('listaArquivos').addEventListener('click', (e) => {
+  const b = e.target.closest('button'), d = e.target.closest('.arquivo-item'); if (!d) return;
+  const i = +d.dataset.i, a = arquivos[i];
+  if (e.target.dataset.a === 'usar') { a.usar = e.target.checked; d.classList.toggle('off', !a.usar); $('btnJuntar').disabled = $('btnDiag').disabled = !arquivos.some((x) => x.usar); return; }
+  if (!b) return;
+  const op = b.dataset.a;
+  if (op === 'sobe' || op === 'desce') { const j = i + (op === 'sobe' ? -1 : 1); if (j < 0 || j >= arquivos.length) return; [arquivos[i], arquivos[j]] = [arquivos[j], arquivos[i]]; render(); }
+  else if (op === 'princ') { principal = principal === a.nome ? null : a.nome; render(); }
+  else if (op === 'ver') { const p = d.querySelector('pre'); p.hidden = !p.hidden; if (!p.hidden) p.textContent = a.texto.slice(0, 60000); }
+  else if (op === 'abrir') abrir(embutirPagina(a.nome), false);
+  else if (op === 'tirar') { arquivos.splice(i, 1); if (principal === a.nome) principal = null; render(); }
+});
+
+function log(m, c) { const l = $('log'); l.style.display = 'block'; l.insertAdjacentHTML('beforeend', '<div' + (c ? ' class="' + c + '"' : '') + '>' + esc(m) + '</div>'); l.scrollTop = l.scrollHeight; }
+
+// ---------- caminhos ----------
+const pega = (n) => arquivos.find((a) => a.usar && a.nome === n);
+function resolver(base, ref) { const p = base.split('/'); p.pop(); for (const s of ref.split(/[?#]/)[0].split('/')) { if (s === '..') p.pop(); else if (s && s !== '.') p.push(s); } return p.join('/'); }
+function acha(base, ref) { return pega(resolver(base, ref)) || arquivos.find((a) => a.usar && a.nome.split('/').pop() === ref.split(/[?#]/)[0].split('/').pop()); }
+function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); }
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon', svg: 'image/svg+xml', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf' };
+
+// ---------- Sem Chiclete ----------
+const SC = '<script id="sk-sem-chiclete">(function(){if(window.__semChiclete)return;window.__semChiclete=1;var st=document.createElement("style");st.textContent="html,body{overscroll-behavior-y:none}";(document.head||document.documentElement).appendChild(st);function rola(n){var c=getComputedStyle(n);return /(auto|scroll|overlay)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+1;}addEventListener("touchstart",function(e){var n=e.target,cad=[];for(;n&&n.nodeType===1&&n!==document.body&&n!==document.documentElement;n=n.parentElement){if(rola(n))cad.push(n);}if(!cad.length)return;var se=document.scrollingElement||document.documentElement,bd=document.body;var pag=(se.scrollHeight>se.clientHeight+1)||(bd&&rola(bd));var fora=pag?null:cad[cad.length-1];for(var i=0;i<cad.length;i++){var el=cad[i];if(el.__sc)continue;var ob=getComputedStyle(el).overscrollBehaviorY;if(el===fora||ob==="contain"){el.__sc=1;el.style.overscrollBehaviorY="none";}}},{passive:true,capture:true});})();</' + 'script>';
+const TRAVAS = [/<style\s+id=["']tela-firme["'][^>]*>[\s\S]*?<\/style>/gi, /<script\s+id=["']tela-firme-guarda["'][^>]*>[\s\S]*?<\/script>/gi, /<style\s+id=["']sem-esticar["'][^>]*>[\s\S]*?<\/style>/gi, /<script\s+id=["']sk-sem-chiclete["'][^>]*>[\s\S]*?<\/script>/gi];
+const CSS_COR = {
+  lado: '/* ↔️ sem rolar para o lado */\nhtml,body{max-width:100%;overflow-x:clip}',
+  toque: '/* 👆 toque duplo sem zoom */\n*{touch-action:manipulation}',
+  fonte: '/* 🔠 letra não cresce sozinha */\nhtml{-webkit-text-size-adjust:100%;text-size-adjust:100%}',
+  selecao: '/* ✋ sem seleção acidental */\nbody{-webkit-user-select:none;user-select:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}',
+  rolagem: '/* 🧲 rolagem suave iOS */\n.scroll,[class*="scroll"],[class*="list"]{-webkit-overflow-scrolling:touch}'
+};
+const VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">';
+function opcoesCor() { const o = {}; document.querySelectorAll('#optsCor [data-c]').forEach((c) => (o[c.dataset.c] = c.checked)); o.chiclete = $('optChiclete').checked; return o; }
+function corrigir(t, o, reg) {
+  reg = reg || [];
+  if (o.chiclete) { const a = t; t = semChiclete(t); reg.push(/tela-firme/.test(a) ? '🫧 travas antigas tiradas + Sem Chiclete' : '🫧 Sem Chiclete'); }
+  if (o.viewport) { const re = /<meta[^>]+name=["']viewport["'][^>]*>/i; if (re.test(t)) { if (!/user-scalable\s*=\s*no/i.test(t.match(re)[0])) { t = t.replace(re, VIEWPORT); reg.push('📐 viewport corrigido'); } } else { t = /<head[^>]*>/i.test(t) ? t.replace(/<head[^>]*>/i, (m) => m + '\n' + VIEWPORT) : VIEWPORT + '\n' + t; reg.push('📐 viewport posto'); } }
+  const css = [];
+  if (o.lado && !/sk-cor-lado/.test(t)) css.push(CSS_COR.lado);
+  if (o.toque && !/touch-action\s*:\s*manipulation/.test(t)) css.push(CSS_COR.toque);
+  if (o.fonte && !/text-size-adjust/.test(t)) css.push(CSS_COR.fonte);
+  if (o.selecao && !/user-select\s*:\s*none/.test(t)) css.push(CSS_COR.selecao);
+  if (o.rolagem && !/-webkit-overflow-scrolling/.test(t)) css.push(CSS_COR.rolagem);
+  if (css.length) { t = t.replace(/<style id="sk-corretor">[\s\S]*?<\/style>\s*/i, ''); const bl = '<style id="sk-corretor">/* sk-cor-lado */\n' + css.join('\n') + '\n</style>\n'; t = /<\/head>/i.test(t) ? t.replace(/<\/head>/i, bl + '</head>') : bl + t; reg.push('🎨 ' + css.length + ' regra(s) de tela'); }
+  if (o.pwa && !/theme-color/i.test(t) && /<\/head>/i.test(t)) { t = t.replace(/<\/head>/i, '<meta name="theme-color" content="#1a1a2e">\n<meta name="mobile-web-app-capable" content="yes">\n</head>'); reg.push('📱 metas de app'); }
+  return t;
+}
+$('btnCorrigirTudo').onclick = async () => {
+  if (!window.JSZip) return log('Para devolver o projeto em .zip precisa de internet na 1ª vez.', 'e');
+  const o = opcoesCor(), z = new JSZip(); let n = 0; $('log').innerHTML = ''; log('🔧 Consertando página por página…');
+  for (const a of arquivos) {
+    if (!a.usar) continue;
+    let conteudo = a.bin || a.texto;
+    if (a.texto != null && /\.html?$/i.test(a.nome)) { const reg = []; conteudo = corrigir(a.texto, o, reg); n++; log('🌐 ' + a.nome + ': ' + (reg.join(' · ') || 'já estava certo')); }
+    else if (a.texto != null && /\.js$/i.test(a.nome) && /J_FERR\[/.test(a.texto)) {
+      conteudo = a.texto.replace(/(J_FERR\[\s*["']([^"']+)["']\s*\]\s*=\s*)("(?:[^"\\]|\\.)*")/g, (all, pre, ch, js) => { try { const reg = []; const h = corrigir(JSON.parse(js), o, reg); n++; log('📦 ' + a.nome + ' ➜ ' + ch + ': ' + (reg.join(' · ') || 'já estava certo')); return pre + JSON.stringify(h).replace(/<\//g, '<\\/'); } catch (x) { return all; } });
+    }
+    z.file(a.nome, conteudo);
+  }
+  ultimo = new File([await z.generateAsync({ type: 'blob', compression: 'DEFLATE' })], 'projeto-consertado.zip', { type: 'application/zip' });
+  baixarF(ultimo); $('btnShare').hidden = true;
+  log('✅ ' + n + ' página(s) consertada(s). Baixei projeto-consertado.zip — os seus arquivos originais não foram mexidos.');
+};
+function semChiclete(t) { TRAVAS.forEach((r) => (t = t.replace(r, ''))); return /<\/head>/i.test(t) ? t.replace(/<\/head>/i, SC + '\n</head>') : SC + '\n' + t; }
+function diagnosticar(nome, t) {
+  const r = { nome, trava: [], estica: [], aviso: [] };
+  if (/<style\s+id=["']tela-firme/i.test(t)) r.trava.push('tem a trava "tela-firme" (página fixa)');
+  if (/<script\s+id=["']tela-firme-guarda/i.test(t)) r.trava.push('tem o vigia do dedo "tela-firme-guarda" — segura a rolagem');
+  if (/addEventListener\(\s*["']touchmove["'][\s\S]{0,400}?preventDefault/.test(t.replace(/<script\s+id=["']tela-firme-guarda[\s\S]*?<\/script>/gi, ''))) r.trava.push('segura o dedo (touchmove + preventDefault)');
+  if (/(^|[}\s,])\*\s*\{[^}]*overscroll-behavior\s*:\s*(none|contain)/m.test(t)) r.trava.push('overscroll em TUDO (*) — caixas dentro da página param de passar a rolagem');
+  if (/\b(html|body)\s*\{[^}]*touch-action\s*:\s*none/i.test(t)) r.trava.push('touch-action:none na página');
+  const semT = t.replace(TRAVAS[0], '');
+  if (/\bbody\s*\{[^}]*position\s*:\s*fixed/i.test(semT)) r.aviso.push('body com position:fixed');
+  if (/\bhtml\s*\{[^}]*overflow\s*:\s*hidden/i.test(semT)) r.aviso.push('html com overflow:hidden');
+  if (!/overscroll-behavior(-y)?\s*:\s*none/i.test(t) && !/sk-sem-chiclete/.test(t)) r.estica.push('não tem nada contra o esticar');
+  else if (/overscroll-behavior(-y)?\s*:\s*contain/i.test(t) && !/sk-sem-chiclete/.test(t)) r.estica.push('usa "contain" — ainda estica dentro das caixas');
+  if (/<iframe/i.test(t)) r.aviso.push('tem iframe (janelinha) — cada janelinha estica por conta própria');
+  const vp = (t.match(/<meta[^>]+name=["']viewport["'][^>]*>/i) || [''])[0];
+  if (/<html|<head|<body/i.test(t)) { if (!vp) r.estica.push('📐 sem meta viewport — a página pode abrir com zoom'); else if (!/user-scalable\s*=\s*no/i.test(vp)) r.aviso.push('📐 dá para dar zoom de pinça'); }
+  if (/:\s*100vw/.test(t)) r.estica.push('↔️ usa 100vw — costuma passar da largura e rolar para o lado');
+  if (/document\.body\.style\.zoom|\bzoom\s*:\s*[0-9.]+/.test(t)) r.estica.push('🔍 mexe no zoom da página');
+  if (/\b(html|body)[^{}]*\{[^}]*height\s*:\s*100vh/i.test(t)) r.aviso.push('📏 height:100vh na página — no celular a barra de endereço muda a altura (use 100dvh)');
+  return r;
+}
+$('btnDiag').onclick = () => {
+  const out = [];
+  for (const a of arquivos) {
+    if (!a.usar || a.texto == null) continue;
+    if (/\.html?$/i.test(a.nome)) out.push(diagnosticar(a.nome, a.texto));
+    if (/\.js$/i.test(a.nome)) { const re = /J_FERR\[\s*["']([^"']+)["']\s*\]\s*=\s*("(?:[^"\\]|\\.)*")/g; let m;
+      while ((m = re.exec(a.texto))) { try { const r = diagnosticar(a.nome + ' ➜ ' + m[1], JSON.parse(m[2])); r.dentro = true; out.push(r); } catch (x) {} } }
+  }
+  const prob = out.filter((r) => r.trava.length || r.estica.length || r.aviso.length);
+  $('diag').innerHTML = '<p class="mu">' + out.length + ' página(s) olhadas · <span class="vm">🔒 ' + out.filter((r) => r.trava.length).length + ' com trava</span> · <span class="am">🫧 ' + out.filter((r) => r.estica.length).length + ' esticam</span></p>' +
+    (prob.length ? prob.map((r) => '<div class="dg"><b>' + esc(r.nome) + '</b>' + (r.dentro ? ' <span class="mu">(página dentro do .js)</span>' : '') +
+      r.trava.map((x) => '<div class="vm">🔒 ' + esc(x) + '</div>').join('') + r.estica.map((x) => '<div class="am">🫧 ' + esc(x) + '</div>').join('') + r.aviso.map((x) => '<div class="mu">⚠️ ' + esc(x) + '</div>').join('') + '</div>').join('') : '<p class="vd">✅ Nenhuma página com trava ou sem proteção.</p>') +
+    '<div class="dica"><strong>Para consertar:</strong> escolha no 🔧 Corretor e toque em <b>🔧 Consertar todas as páginas</b> (devolve o projeto inteiro) ou em ⚡ Juntar (vira 1 arquivo). Depois 🧪 Testar e role com o dedo.</div>';
+  $('diagBox').style.display = 'block'; $('diagBox').scrollIntoView({ behavior: 'smooth' });
+};
+
+// ---------- juntar ----------
+function embutirPagina(nome) {
+  const optCSS = $('optCSS').checked, optJS = $('optJS').checked, com = $('optComentarios').checked;
+  let t = pega(nome) ? pega(nome).texto : arquivos.find((a) => a.nome === nome).texto; const usados = new Set([nome]);
+  if (optCSS) t = t.replace(/<link\b[^>]*rel=["']?stylesheet["']?[^>]*>/gi, (tag) => { const m = /href=["']([^"']+)["']/i.exec(tag); if (!m || /^(https?:)?\/\//i.test(m[1])) return tag; const a = acha(nome, m[1]); if (!a || a.texto == null) return tag; usados.add(a.nome); return (com ? '\n<!-- ===== CSS: ' + a.nome + ' ===== -->\n' : '') + '<style>\n' + a.texto + '\n</style>'; });
+  if (optJS) t = t.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (tag, x, src, y) => { if (/^(https?:)?\/\//i.test(src)) return tag; const a = acha(nome, src); if (!a || a.texto == null) return tag; usados.add(a.nome); return (com ? '\n<!-- ===== JS: ' + a.nome + ' ===== -->\n' : '') + '<script' + x + y + '>\n' + a.texto.replace(/<\/script/gi, '<\\/script') + '\n</' + 'script>'; });
+  t = t.replace(/(<(?:img|source|link)\b[^>]*?\b(?:src|href)=["'])([^"']+)(["'])/gi, (all, p, r, s) => { if (/^(https?:|data:|blob:|\/\/)/i.test(r)) return all; const a = acha(nome, r); if (!a) return all; const e = (a.nome.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase(); if (!a.bin && e !== 'svg') return all; usados.add(a.nome); return p + 'data:' + (MIME[e] || 'application/octet-stream') + ';base64,' + (a.bin ? b64(a.bin) : btoa(unescape(encodeURIComponent(a.texto)))) + s; });
+  embutirPagina.usados = usados;
+  return corrigir(t, opcoesCor());
+}
+$('btnJuntar').onclick = () => {
+  $('log').innerHTML = ''; log('🚀 Juntando, na ordem da lista…');
+  const hs = arquivos.filter((a) => a.usar && /\.html?$/i.test(a.nome));
+  const pn = (principal && pega(principal)) ? principal : (hs.find((a) => /(^|\/)(index|main|app)\.html?$/i.test(a.nome)) || hs[0] || {}).nome;
+  const com = $('optComentarios').checked;
+  let r = pn ? embutirPagina(pn) : '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Projeto juntado</title>\n</head>\n<body>\n</body>\n</html>';
+  const usados = pn ? embutirPagina.usados : new Set();
+  log(pn ? '📌 HTML principal: ' + pn : '📌 Sem .html — criei uma página nova');
+  let css = '', js = '', secoes = '';
+  for (const a of arquivos) {
+    if (!a.usar || usados.has(a.nome) || a.texto == null) continue;
+    if (/\.css$/i.test(a.nome) && $('optCSS').checked) { css += (com ? '\n<!-- ===== CSS: ' + a.nome + ' ===== -->\n' : '') + '<style>\n' + a.texto + '\n</style>\n'; log('🎨 CSS no topo: ' + a.nome); }
+    else if (/\.(m?js|cjs)$/i.test(a.nome) && $('optJS').checked) { js += (com ? '\n<!-- ===== JS: ' + a.nome + ' ===== -->\n' : '') + '<script' + (/\.mjs$/i.test(a.nome) || /^\s*(import|export)\s/m.test(a.texto) ? ' type="module"' : '') + '>\n' + a.texto.replace(/<\/script/gi, '<\\/script') + '\n</' + 'script>\n'; log('⚡ JS no fim (ordem ' + (js.match(/<script/g) || []).length + '): ' + a.nome); }
+    else if (/\.json$/i.test(a.nome)) { js = '<script type="application/json" id="' + esc(a.nome.replace(/\W+/g, '-')) + '">' + a.texto.replace(/</g, '\\u003c') + '</' + 'script>\n' + js; log('📋 JSON: ' + a.nome); }
+    else if (/\.html?$/i.test(a.nome)) { const pag = corrigir(a.texto, opcoesCor()); secoes += (com ? '\n<!-- ===== HTML EMBUTIDO: ' + a.nome + ' ===== -->\n' : '') + '<div id="pagina-' + a.nome.replace(/[^a-z0-9]/gi, '_') + '" class="pagina-embutida" style="display:none;" data-src="' + btoa(unescape(encodeURIComponent(pag))) + '"></div>\n'; log('🌐 HTML embutido: ' + a.nome); }
+    else log('↷ fica de fora (não é página): ' + a.nome, 'a');
+  }
+  if (css) r = /<\/head>/i.test(r) ? r.replace(/<\/head>/i, css + '</head>') : css + r;
+  const fim = js + secoes; if (fim) { const i = r.toLowerCase().lastIndexOf('</body>'); r = i >= 0 ? r.slice(0, i) + fim + r.slice(i) : r + fim; }
+  const faltam = []; r.replace(/<(?:script|link)\b[^>]*(?:src|href)=["']([^"':]+\.(?:js|css))["']/gi, (m, f) => faltam.push(f));
+  faltam.forEach((f) => log('❌ falta o arquivo: ' + f + ' (a página chama, mas não veio)', 'e'));
+  resultado = r;
+  $('resultCode').value = r.length > 400000 ? r.slice(0, 400000) + '\n\n… (grande demais para mostrar tudo aqui — o ⬇️ Baixar leva inteiro)' : r;
+  $('statArquivos').textContent = 'Arquivos: ' + arquivos.filter((a) => a.usar).length; $('statLinhas').textContent = 'Linhas: ' + r.split('\n').length.toLocaleString(); $('statTamanho').textContent = 'Tamanho: ' + fmt(new Blob([r]).size);
+  $('resultBox').style.display = 'block'; log('✅ Pronto. Toque em 🧪 Testar agora.');
+};
+
+// ---------- prévia e teste ----------
+const ESPIAO = '<script>(function(){var o=window.opener;function m(t,x){try{o&&o.postMessage({jp:1,t:t,x:String(x).slice(0,400)},"*")}catch(e){}}addEventListener("error",function(e){m("erro",(e.message||"erro")+(e.lineno?" (linha "+e.lineno+")":""))});addEventListener("unhandledrejection",function(e){m("erro","promessa: "+(e.reason&&e.reason.message||e.reason))});var ce=console.error;console.error=function(){m("console",[].slice.call(arguments).join(" "));return ce.apply(console,arguments)};addEventListener("load",function(){setTimeout(function(){m("ok","abriu: "+document.title)},800)})})();</' + 'script>';
+function abrir(h, testar) {
+  if (testar) h = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + ESPIAO) : ESPIAO + h;
+  const u = URL.createObjectURL(new Blob([h], { type: 'text/html' }));
+  const w = window.open(u, '_blank'); if (!w) { log('O navegador bloqueou a janela nova. Permita pop-ups e toque de novo.', 'e'); }
+  setTimeout(() => URL.revokeObjectURL(u), 180000);
+}
+addEventListener('message', (e) => { const d = e.data; if (!d || !d.jp) return; if (d.t === 'ok') log('🧪 ✅ ' + d.x + ' — se não apareceu ❌ acima, não deu erro.'); else log('🧪 ❌ ' + d.x, 'e'); });
+$('btnTestar').onclick = () => { if (!resultado) return; log('🧪 Abrindo para testar… volte aqui para ver os erros.'); abrir(resultado, true); };
+$('btnPrevia').onclick = () => resultado && abrir(resultado, false);
+
+// ---------- saída ----------
+function baixarF(f) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+$('btnBaixar').onclick = () => { if (!resultado) return; ultimo = new File([resultado], 'projeto_unificado.html', { type: 'text/html' }); baixarF(ultimo); $('btnShare').hidden = !(navigator.canShare && navigator.canShare({ files: [ultimo] })); };
+$('btnShare').onclick = async () => { try { await navigator.share({ files: [ultimo], title: ultimo.name }); } catch (e) {} };
+$('btnCopiar').onclick = () => navigator.clipboard.writeText(resultado).then(() => log('📋 Código copiado.'), () => log('Não deu para copiar — use ⬇️ Baixar.', 'e'));
+$('btnLimpar').onclick = () => { if (arquivos.length && !confirm('Tirar todos os arquivos da lista? (Os seus arquivos originais não são apagados.)')) return; arquivos = []; principal = null; resultado = ''; render(); $('resultBox').style.display = $('diagBox').style.display = 'none'; $('log').innerHTML = ''; $('log').style.display = 'none'; };
+window.__jp = { arquivos: () => arquivos };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🔍 Explorador de ZIP</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overscroll-behavior:none}
+body{font-family:Arial,sans-serif;background:#0d1117;color:#e6edf3;display:flex;flex-direction:column;height:100vh}
+
+/* TOPO */
+#topo{background:#161b22;border-bottom:1px solid #30363d;padding:10px 14px;flex-shrink:0}
+#topo h1{font-size:1em;color:#58a6ff;margin-bottom:8px}
+#zona-upload{border:2px dashed #30363d;border-radius:8px;padding:14px;text-align:center;cursor:pointer;background:#0d1117;transition:background .2s}
+#zona-upload:hover,#zona-upload.over{background:#0d1f40;border-color:#58a6ff}
+#zona-upload p{color:#8b949e;font-size:.8em;margin-top:4px}
+#file-input{display:none}
+
+/* CORPO DIVIDIDO */
+#corpo{display:flex;flex:1;overflow:hidden}
+
+/* PAINEL ESQUERDO — LISTA */
+#painel-lista{width:260px;min-width:200px;flex-shrink:0;background:#161b22;border-right:1px solid #30363d;display:flex;flex-direction:column;overflow:hidden}
+#lista-cab{padding:8px 12px;border-bottom:1px solid #30363d;font-size:.75em;color:#8b949e;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+#lista-busca{padding:6px 10px;border-bottom:1px solid #30363d;flex-shrink:0}
+#lista-busca input{width:100%;background:#0d1117;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:5px 8px;font-size:.78em}
+#lista-itens{flex:1;overflow-y:auto}
+
+/* ITEM DA LISTA */
+.item{padding:7px 12px;border-bottom:1px solid #21262d;cursor:pointer;font-size:.75em;font-family:monospace;display:flex;align-items:center;gap:6px;transition:background .1s}
+.item:hover{background:#1c2128}
+.item.ativo{background:#1f3a6e;border-left:3px solid #58a6ff}
+.item .tipo{font-size:.65em;padding:1px 5px;border-radius:4px;font-weight:700;flex-shrink:0;white-space:nowrap}
+.t-html{background:#1a0a4a;color:#a78bfa;border:1px solid #4c1d95}
+.t-js{background:#2a1a00;color:#fbbf24;border:1px solid #78350f}
+.t-css{background:#001a2a;color:#38bdf8;border:1px solid #0c4a6e}
+.t-json{background:#2a0000;color:#f87171;border:1px solid #7f1d1d}
+.t-outro{background:#1e293b;color:#94a3b8;border:1px solid #334155}
+.item .nome{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .tam{color:#4b5563;font-size:.65em;flex-shrink:0}
+
+/* PAINEL DIREITO — VISUALIZADOR */
+#painel-view{flex:1;display:flex;flex-direction:column;overflow:hidden;background:#0d1117}
+#view-cab{padding:8px 14px;border-bottom:1px solid #30363d;font-size:.78em;color:#8b949e;display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0;background:#161b22}
+#view-cab strong{color:#e6edf3}
+#view-abas{display:flex;gap:4px;padding:6px 10px;border-bottom:1px solid #30363d;flex-shrink:0;background:#161b22}
+.aba{padding:4px 12px;border-radius:6px;background:#21262d;color:#8b949e;cursor:pointer;font-size:.75em;border:1px solid transparent}
+.aba.on{background:#1f6feb;color:#fff}
+
+/* ÁREA DE CONTEÚDO */
+#view-corpo{flex:1;overflow:auto;display:flex;position:relative}
+#view-codigo{flex:1;padding:12px;font-family:monospace;font-size:.75em;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:#e6edf3;display:none}
+#view-frame{flex:1;border:none;background:#fff;display:none;width:100%;height:100%}
+#view-vazio{flex:1;display:flex;align-items:center;justify-content:center;color:#30363d;font-size:1em;text-align:center;padding:20px}
+
+/* BARRA INFERIOR */
+#barra-inf{background:#161b22;border-top:1px solid #30363d;padding:6px 14px;font-size:.72em;color:#8b949e;display:flex;gap:12px;flex-wrap:wrap;flex-shrink:0}
+#barra-inf span{color:#58a6ff}
+
+/* BOTÕES */
+.btn{padding:5px 12px;border:none;border-radius:6px;cursor:pointer;font-size:.75em;font-weight:bold}
+.btn-azul{background:#1f6feb;color:#fff}
+.btn-cinza{background:#21262d;color:#e6edf3;border:1px solid #30363d}
+.btn-verde{background:#238636;color:#fff}
+
+/* GRUPOS NA LISTA */
+.grupo-cab{padding:5px 12px;font-size:.68em;color:#58a6ff;font-weight:700;background:#0d1117;border-bottom:1px solid #21262d;text-transform:uppercase;letter-spacing:.05em;position:sticky;top:0;z-index:1}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:#0d1117}
+::-webkit-scrollbar-thumb{background:#30363d;border-radius:2px}
+
+/* MOBILE */
+@media(max-width:560px){
+  #corpo{flex-direction:column}
+  #painel-lista{width:100%;height:200px;border-right:none;border-bottom:1px solid #30363d}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPO -->
+<div id="topo">
+  <h1>🔍 Explorador de ZIP — abre um arquivo por vez, sem travar</h1>
+  <div id="zona-upload" onclick="document.getElementById('file-input').click()">
+    <div style="font-size:1.5em">📂</div>
+    <p>Clique aqui ou arraste o ZIP do projeto</p>
+  </div>
+  <input type="file" id="file-input" accept=".zip">
+</div>
+
+<!-- CORPO -->
+<div id="corpo">
+
+  <!-- LISTA -->
+  <div id="painel-lista">
+    <div id="lista-cab">
+      <span>Arquivos: <span id="cnt-total">0</span></span>
+      <div style="display:flex;gap:4px">
+        <button class="btn btn-cinza" onclick="filtrarTipo('todos')" id="btn-todos" style="font-size:.65em;padding:2px 6px">Todos</button>
+        <button class="btn btn-cinza" onclick="filtrarTipo('html')" id="btn-html" style="font-size:.65em;padding:2px 6px">HTML</button>
+        <button class="btn btn-cinza" onclick="filtrarTipo('js')" id="btn-js" style="font-size:.65em;padding:2px 6px">JS</button>
+      </div>
+    </div>
+    <div id="lista-busca">
+      <input type="text" placeholder="🔍 buscar arquivo..." id="busca-input" oninput="renderLista()">
+    </div>
+    <div id="lista-itens">
+      <div style="padding:20px;text-align:center;color:#30363d;font-size:.8em">Carregue um ZIP</div>
+    </div>
+  </div>
+
+  <!-- VISUALIZADOR -->
+  <div id="painel-view">
+    <div id="view-cab">
+      <span id="view-nome" style="color:#30363d">Nenhum arquivo selecionado</span>
+    </div>
+    <div id="view-abas" style="display:none">
+      <div class="aba on" id="aba-cod" onclick="trocarAba('cod')">📝 Código</div>
+      <div class="aba" id="aba-vis" onclick="trocarAba('vis')">🖥️ Visual</div>
+      <div style="flex:1"></div>
+      <button class="btn btn-verde" onclick="baixarArquivo()" style="font-size:.72em;padding:3px 10px">⬇️ Baixar este arquivo</button>
+    </div>
+    <div id="view-corpo">
+      <div id="view-vazio">📂 Selecione um arquivo na lista</div>
+      <div id="view-codigo"></div>
+      <iframe id="view-frame" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+    </div>
+  </div>
+
+</div>
+
+<!-- BARRA INFERIOR -->
+<div id="barra-inf">
+  <span>HTMLs: <span id="cnt-html">0</span></span>
+  <span>JS: <span id="cnt-js">0</span></span>
+  <span>CSS: <span id="cnt-css">0</span></span>
+  <span>Outros: <span id="cnt-out">0</span></span>
+  <span id="info-arq" style="color:#8b949e"></span>
+</div>
+
+<script>
+// ═══════════════════════════════
+// ESTADO
+// ═══════════════════════════════
+var arquivos   = [];   // lista completa
+var filtroTipo = 'todos';
+var abaAtual   = 'cod';
+var arqAtual   = null; // objeto do arquivo selecionado
+
+// ═══════════════════════════════
+// UPLOAD
+// ═══════════════════════════════
+var zona = document.getElementById('zona-upload');
+zona.addEventListener('dragover', function(e){ e.preventDefault(); zona.classList.add('over'); });
+zona.addEventListener('dragleave', function(){ zona.classList.remove('over'); });
+zona.addEventListener('drop', function(e){
+  e.preventDefault(); zona.classList.remove('over');
+  if(e.dataTransfer.files[0]) lerZip(e.dataTransfer.files[0]);
+});
+document.getElementById('file-input').addEventListener('change', function(e){
+  if(e.target.files[0]) lerZip(e.target.files[0]);
+  e.target.value='';
+});
+
+async function lerZip(file) {
+  zona.querySelector('p').textContent = '⏳ Lendo ZIP...';
+  arquivos = [];
+  try {
+    var zip = await JSZip.loadAsync(file);
+    var promessas = [];
+    zip.forEach(function(caminho, entry){
+      if(entry.dir) return;
+      promessas.push(processarEntrada(caminho, entry));
+    });
+    await Promise.all(promessas);
+    arquivos.sort(function(a,b){ return a.caminho.localeCompare(b.caminho); });
+    zona.querySelector('p').textContent = '✅ '+file.name+' — '+arquivos.length+' arquivos carregados';
+    atualizarContadores();
+    renderLista();
+    mostrarVazio();
+  } catch(e) {
+    zona.querySelector('p').textContent = '❌ Erro: '+e.message;
+  }
+}
+
+async function processarEntrada(caminho, entry) {
+  var nome = caminho.split('/').pop();
+  var ext  = (nome.split('.').pop()||'').toLowerCase();
+  var tipo = tipoDeExt(ext);
+  var tamanho = 0;
+  var conteudo = null;
+  var binario = false;
+
+  var extsTexto = ['html','htm','js','mjs','jsx','ts','tsx','css','scss',
+                   'json','md','txt','env','yml','yaml','toml','sh','bat',
+                   'py','xml','svg','csv','lock'];
+  if(extsTexto.includes(ext)){
+    try{
+      conteudo = await entry.async('text');
+      tamanho  = conteudo.length;
+    }catch(e){ binario=true; }
+  } else {
+    binario = true;
+    try{
+      var u8 = await entry.async('uint8array');
+      tamanho = u8.length;
+    }catch(e){}
+  }
+
+  arquivos.push({
+    caminho: caminho,
+    nome:    nome,
+    ext:     ext,
+    tipo:    tipo,
+    conteudo:conteudo,
+    tamanho: tamanho,
+    binario: binario
+  });
+}
+
+function tipoDeExt(ext){
+  if(['html','htm'].includes(ext)) return 'html';
+  if(['js','mjs','jsx','ts','tsx'].includes(ext)) return 'js';
+  if(['css','scss','sass'].includes(ext)) return 'css';
+  if(ext==='json') return 'json';
+  return 'outro';
+}
+
+function atualizarContadores(){
+  document.getElementById('cnt-total').textContent = arquivos.length;
+  document.getElementById('cnt-html').textContent  = arquivos.filter(function(a){ return a.tipo==='html'; }).length;
+  document.getElementById('cnt-js').textContent    = arquivos.filter(function(a){ return a.tipo==='js'; }).length;
+  document.getElementById('cnt-css').textContent   = arquivos.filter(function(a){ return a.tipo==='css'; }).length;
+  document.getElementById('cnt-out').textContent   = arquivos.filter(function(a){ return !['html','js','css'].includes(a.tipo); }).length;
+}
+
+// ═══════════════════════════════
+// LISTA
+// ═══════════════════════════════
+function filtrarTipo(tipo){
+  filtroTipo = tipo;
+  ['todos','html','js'].forEach(function(t){
+    document.getElementById('btn-'+t).style.background = t===tipo ? '#1f6feb' : '#21262d';
+    document.getElementById('btn-'+t).style.color      = t===tipo ? '#fff' : '#e6edf3';
+  });
+  renderLista();
+}
+
+function renderLista(){
+  var busca = document.getElementById('busca-input').value.toLowerCase();
+  var lista = arquivos.filter(function(a){
+    if(filtroTipo!=='todos' && a.tipo!==filtroTipo) return false;
+    if(busca && !a.caminho.toLowerCase().includes(busca)) return false;
+    return true;
+  });
+
+  var el = document.getElementById('lista-itens');
+  if(!lista.length){
+    el.innerHTML = '<div style="padding:20px;text-align:center;color:#30363d;font-size:.8em">Nenhum arquivo encontrado</div>';
+    return;
+  }
+
+  // Agrupar por pasta
+  var grupos = {};
+  lista.forEach(function(a){
+    var partes = a.caminho.split('/');
+    var pasta  = partes.length>1 ? partes.slice(0,-1).join('/') : '(raiz)';
+    if(!grupos[pasta]) grupos[pasta]=[];
+    grupos[pasta].push(a);
+  });
+
+  var html = '';
+  Object.keys(grupos).sort().forEach(function(pasta){
+    html += '<div class="grupo-cab">📁 '+escH(pasta)+'</div>';
+    grupos[pasta].forEach(function(a){
+      var ativo = arqAtual && arqAtual.caminho===a.caminho ? ' ativo' : '';
+      html += '<div class="item'+ativo+'" onclick="selecionarArq(\''+escAttr(a.caminho)+'\')">'+
+              '<span class="tipo t-'+a.tipo+'">'+a.tipo.toUpperCase()+'</span>'+
+              '<span class="nome" title="'+escAttr(a.caminho)+'">'+escH(a.nome)+'</span>'+
+              '<span class="tam">'+formatBytes(a.tamanho)+'</span>'+
+              '</div>';
+    });
+  });
+  el.innerHTML = html;
+}
+
+// ═══════════════════════════════
+// SELECIONAR ARQUIVO
+// ═══════════════════════════════
+function selecionarArq(caminho){
+  arqAtual = arquivos.find(function(a){ return a.caminho===caminho; });
+  if(!arqAtual) return;
+  renderLista(); // atualiza destaque
+  mostrarArquivo();
+}
+
+function mostrarArquivo(){
+  var a = arqAtual;
+  document.getElementById('view-nome').textContent = a.caminho;
+  document.getElementById('view-nome').style.color = '#e6edf3';
+  document.getElementById('view-abas').style.display = 'flex';
+  document.getElementById('info-arq').textContent =
+    a.caminho+' — '+formatBytes(a.tamanho)+(a.binario?' (binário)':' — '+contarLinhas(a.conteudo)+' linhas');
+
+  if(abaAtual==='cod') mostrarCodigo();
+  else mostrarVisual();
+}
+
+function trocarAba(aba){
+  abaAtual = aba;
+  document.getElementById('aba-cod').classList.toggle('on', aba==='cod');
+  document.getElementById('aba-vis').classList.toggle('on', aba==='vis');
+  if(!arqAtual) return;
+  if(aba==='cod') mostrarCodigo();
+  else mostrarVisual();
+}
+
+function mostrarCodigo(){
+  var cod   = document.getElementById('view-codigo');
+  var frame = document.getElementById('view-frame');
+  var vazio = document.getElementById('view-vazio');
+  vazio.style.display='none';
+  frame.style.display='none';
+  cod.style.display='block';
+
+  if(!arqAtual || arqAtual.binario){
+    cod.textContent = '[Arquivo binário — sem visualização de código]';
+    return;
+  }
+  cod.textContent = arqAtual.conteudo || '(arquivo vazio)';
+}
+
+function mostrarVisual(){
+  var cod   = document.getElementById('view-codigo');
+  var frame = document.getElementById('view-frame');
+  var vazio = document.getElementById('view-vazio');
+  vazio.style.display='none';
+  cod.style.display='none';
+  frame.style.display='block';
+
+  if(!arqAtual){ frame.srcdoc=''; return; }
+
+  if(arqAtual.binario){
+    frame.srcdoc='<body style="background:#0d1117;color:#8b949e;padding:20px;font-family:Arial;text-align:center"><p>Arquivo binário — sem preview visual</p></body>';
+    return;
+  }
+
+  var ext = arqAtual.ext;
+  if(ext==='html'||ext==='htm'){
+    // HTML abre direto no iframe — sem misturar nada
+    frame.srcdoc = arqAtual.conteudo;
+  } else if(ext==='css'){
+    frame.srcdoc = '<!DOCTYPE html><html><head><style>'+arqAtual.conteudo+'</style></head>'+
+      '<body style="background:#1a1a2e;color:#eee;padding:20px;font-family:Arial">'+
+      '<h2>Preview CSS</h2><button>Botão</button><p>Parágrafo de exemplo</p></body></html>';
+  } else {
+    frame.srcdoc = '<!DOCTYPE html><html><body style="background:#0d1117;color:#e6edf3;padding:14px;font-family:monospace">'+
+      '<pre style="font-size:.75em;white-space:pre-wrap;word-break:break-word">'+
+      escH((arqAtual.conteudo||'').substring(0,5000))+
+      ((arqAtual.conteudo||'').length>5000?'\n\n... (truncado para preview) ...':'')+
+      '</pre></body></html>';
+  }
+}
+
+function mostrarVazio(){
+  document.getElementById('view-vazio').style.display='flex';
+  document.getElementById('view-codigo').style.display='none';
+  document.getElementById('view-frame').style.display='none';
+  document.getElementById('view-abas').style.display='none';
+  document.getElementById('view-nome').textContent='Nenhum arquivo selecionado';
+  document.getElementById('view-nome').style.color='#30363d';
+  document.getElementById('info-arq').textContent='';
+  arqAtual=null;
+}
+
+// ═══════════════════════════════
+// BAIXAR ARQUIVO INDIVIDUAL
+// ═══════════════════════════════
+function baixarArquivo(){
+  if(!arqAtual||arqAtual.binario){ alert('Só é possível baixar arquivos de texto'); return; }
+  var blob = new Blob([arqAtual.conteudo],{type:'text/plain'});
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href=url; a.download=arqAtual.nome; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════
+// UTILITÁRIOS
+// ═══════════════════════════════
+function escH(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escAttr(s){
+  return String(s||'').replace(/'/g,"\\'");
+}
+function formatBytes(b){
+  if(!b) return '0 B';
+  if(b<1024) return b+' B';
+  if(b<1048576) return (b/1024).toFixed(1)+' KB';
+  return (b/1048576).toFixed(2)+' MB';
+}
+function contarLinhas(s){
+  if(!s) return 0;
+  return s.split('\n').length;
+}
+</script>
+</body>
+</html>

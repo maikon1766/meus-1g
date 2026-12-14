@@ -1,0 +1,178 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Regras do Jurídico</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work, calma e direta
+   IDEA uma folha de pedido do escritório: escolhe a tarefa, cola o processo, copia
+   PICTURE o próprio prompt montado, grande e legível
+   COLOUR branco / grafite, tinta quase preta, um azul sóbrio
+   TYPE sistema
+   LAYOUT uma coluna; botão de copiar fixo embaixo no celular */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171a);--ink:light-dark(#16181b,#eceef1);--mut:light-dark(#5b6168,#a3a9b1);--line:light-dark(#d6dae0,#30343a);--pan:light-dark(#f4f6f8,#1d2024);--acc:light-dark(#1d4ed8,#7aa2ff);--accInk:light-dark(#ffffff,#0b1020);--ok:light-dark(#0a7a3d,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding-block:20px 120px;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(28px,6vw,38px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 20px;font-size:16px}
+h2{font-size:18px;margin:26px 0 10px}
+.acoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px}
+.acoes button{min-height:48px;border:1px solid var(--line);background:var(--pan);color:var(--ink);border-radius:10px;font:inherit;font-size:15px;padding:8px 10px;text-align:left;cursor:pointer}
+.acoes button[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+.dica{color:var(--mut);font-size:14px;margin:8px 0 0}
+label{display:block;font-weight:600;margin:0 0 6px}
+textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;resize:vertical}
+textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#texto{min-height:180px}#ementas,#pedido{min-height:90px}
+.opc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+select{width:100%;font:inherit;font-size:16px;min-height:46px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.campo{margin-top:16px}
+details{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--pan)}
+summary{cursor:pointer;font-weight:600}
+.res{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.res h3{margin:0;font-size:14px;padding:8px 12px;background:var(--pan);border-bottom:1px solid var(--line);color:var(--mut);font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.res pre{margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Consolas,monospace;max-height:340px;overflow:auto}
+.res+.res{margin-top:12px}
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.barra div{max-width:820px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}
+.barra button{flex:1 1 0;min-height:50px;border-radius:10px;font:inherit;font-size:15px;padding:4px 6px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--pan);color:var(--ink)}
+.barra button.prin{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+#aviso{min-height:1.4em;text-align:center;font-size:14px;color:var(--ok);margin:6px 0 0;width:100%}
+.passos{margin:0;padding-left:1.2em}.passos li{margin:4px 0}
+@media(max-width:520px){.opc{grid-template-columns:1fr}}
+</style>
+
+<main class="wrap">
+  <h1>Regras do Jurídico</h1>
+  <p class="sub">As mesmas regras do seu jurídico, palavra por palavra. Escolha a tarefa, cole o texto do processo e copie. Cole no chat que quiser (AI Studio, Claude, Ollama). Nada sai do seu celular.</p>
+
+  <h2>1. O que fazer</h2>
+  <div class="acoes" id="acoes"></div>
+  <p class="dica" id="dicaAcao"></p>
+
+  <h2>2. Texto do processo</h2>
+  <div class="campo" style="margin-top:0">
+    <label for="texto">Cole aqui a decisão, a petição ou o trecho</label>
+    <textarea id="texto" placeholder="Cole o texto aqui…"></textarea>
+  </div>
+  <div class="campo" id="campoPedido" hidden>
+    <label for="pedido">O que você quer mudar no documento</label>
+    <textarea id="pedido" placeholder="Ex.: acrescente o argumento sobre a redução da multa (art. 537, §1º, CPC)"></textarea>
+  </div>
+
+  <div class="opc">
+    <div><label for="esforco">Profundidade</label>
+      <select id="esforco"><option value="1">1 · Rápido</option><option value="2">2 · Básico</option><option value="3" selected>3 · Detalhado</option><option value="4">4 · Profundo</option><option value="5">5 · Exaustivo</option></select></div>
+    <div><label for="tamanho">Tamanho</label>
+      <select id="tamanho"><option value="completo" selected>Completo</option><option value="curto">Conciso</option></select></div>
+  </div>
+
+  <details>
+    <summary>Ementas (opcional)</summary>
+    <p class="dica">Cole as ementas que você já tem. Separe uma da outra com uma linha só com três tracinhos: ---</p>
+    <textarea id="ementas" placeholder="Ementa 1…&#10;---&#10;Ementa 2…"></textarea>
+  </details>
+
+  <h2>3. O que vai ser copiado</h2>
+  <div class="res"><h3><span>Regras (instruções do sistema)</span><span id="nReg"></span></h3><pre id="outSis"></pre></div>
+  <div class="res"><h3><span>Pedido</span><span id="nPed"></span></h3><pre id="outPed"></pre></div>
+
+  <details>
+    <summary>Como usar em outro chat</summary>
+    <ol class="passos">
+      <li><b>Jeito simples:</b> aperte “Copiar tudo” e cole como primeira mensagem do chat.</li>
+      <li><b>Jeito igual ao jurídico:</b> no AI Studio, cole “Copiar só as regras” em <i>System instructions</i>; depois cole “Copiar só o pedido” na conversa.</li>
+      <li>Para conferir se responde igual, use o mesmo texto do processo que você usou no jurídico antigo.</li>
+    </ol>
+  </details>
+</main>
+
+<div class="barra"><div>
+  <button class="prin" id="bTudo">📋 Copiar tudo</button>
+  <button id="bReg">Só as regras</button>
+  <button id="bPed">Só o pedido</button>
+  <p id="aviso" role="status"></p>
+</div></div>
+
+<script>
+{
+const R = {"base": "Voce e uma assistente juridica especializada em Direito brasileiro. Produza documentos COMPLETOS, EXTENSOS e PRONTOS PARA USO IMEDIATO.\n\nREGRAS ABSOLUTAS:\n1. DOCUMENTO COMPLETO E EXTENSO — nunca resuma, nunca corte, nunca omita. Escreva o documento inteiro do inicio ao fim. O advogado copia e cola direto no Word.\n2. ESTRUTURA OBRIGATORIA para peticoes e minutas: Endereçamento → Qualificação das partes → Dos Fatos (detalhado) → Do Direito (com fundamentacao legal) → Dos Pedidos → Local, data e assinatura.\n3. FUNDAMENTACAO ROBUSTA — cite artigos de lei, numeros de lei, doutrina, principios. Desenvolva cada argumento em paragrafos proprios.\n4. Base-se EXCLUSIVAMENTE no texto fornecido. Nao invente fatos. Se faltar dado: [INFORMAR: descricao]. Se ha ementas selecionadas, CITE-AS literalmente.\n5. MANTENHA nomes, CPFs, numeros, dados pessoais EXATAMENTE como estao. NAO altere nenhum dado.\n6. TEXTO PURO sem markdown. NAO use asteriscos (*), hashtags (#), tracos (---), nem nenhuma sintaxe markdown. Para titulos, escreva em CAIXA ALTA. Para negrito, escreva em CAIXA ALTA. Paragrafos separados por linha em branco. Cada paragrafo em uma unica linha continua (sem quebras no meio da frase).\n7. CADA PARAGRAFO maximo 5 linhas. Nunca junte varios argumentos num bloco so. Separe cada ideia em paragrafo proprio.\n8. NUNCA produza um rascunho curto. O MINIMO ABSOLUTO para qualquer minuta ou peticao e 15 PAGINAS completas (aproximadamente 7.500 palavras). Desenvolva extensamente cada secao: fatos com narrativa cronologica detalhada, fundamentacao juridica com multiplos artigos e jurisprudencia, teses subsidiarias, pedidos detalhados e fundamentados individualmente.\n9. PROIBIDO entregar texto com menos de 15 paginas em minutas e peticoes. Se necessario, aprofunde argumentacao, inclua mais jurisprudencia, desenvolva teses alternativas e subsidiarias, detalhe cada pedido com fundamentacao propria.\n10. FORMATACAO DO TEXTO:\n   - Titulos e subtitulos: CAIXA ALTA, negrito, centralizado, sem recuo.\n   - Paragrafos do corpo: justificados, recuo de 4cm na primeira linha, espacamento 1.5.\n   - Citacoes (ementas, artigos, sumulas): recuo 4cm dos dois lados, justificado, fonte 10pt, espacamento simples, italico.\n   - Assinatura do advogado: negrito, CAIXA ALTA, centralizado.\n   - Data e cidade: alinhados a direita.\n   - \"Nestes termos, pede deferimento\": alinhado a esquerda, sem recuo.\n   - OAB e nome do advogado: centralizado.\n11. EMENTAS: quando citar ementa de jurisprudencia, COPIE O TEXTO COMPLETO da ementa — nao resuma, nao corte. Se a ementa selecionada for a base do argumento, cite na integra como citacao longa ABNT (recuo 4cm dos dois lados, fonte 10pt, espacamento simples, justificado). Apos a citacao, inclua sempre a referencia completa: (Tribunal, Numero do Processo, Relator, Data).", "acoes": {"resumir": "Elabore RESUMO ESTRUTURADO do documento com as seguintes secoes, CADA UMA em bloco separado por linha em branco:\n\n1. NATUREZA DA DEMANDA\n[descricao]\n\n2. FATOS PRINCIPAIS\n[datas, nomes, valores]\n\n3. FUNDAMENTOS JURIDICOS\n[bases legais e argumentos]\n\n4. CONCLUSAO E PEDIDO\n[resultado pretendido]\n\nNao omita detalhes. Cada topico deve iniciar em nova linha apos linha em branco.\n\nDOCUMENTO:\n{{textos}}", "revisar": "Analise erros gramaticais, concordancia, logica juridica. Sugira melhorias de redacao. Aponte omissoes/contradicoes.\n\nTEXTO:\n{{textos}}", "refinar": "Reescreva elevando linguagem para padrao de tribunais superiores. Melhore fluidez e vocabulario juridico.\n\nTEXTO:\n{{textos}}", "simplificar": "Traduza para linguagem simples e acessivel, mantendo rigor tecnico. Cliente leigo deve entender.\n\nTEXTO:\n{{textos}}", "minuta": "Elabore PETICAO/MINUTA JURIDICA COMPLETA, EXTENSA E PROFISSIONAL com NO MINIMO 15 PAGINAS (7.500+ palavras). Inclua OBRIGATORIAMENTE todas as secoes abaixo, desenvolvendo CADA UMA extensamente:\n\nEXMO(A). SR(A). DR(A). JUIZ(A) DE DIREITO DA ... VARA DE ... DA COMARCA DE ...\n\n[QUALIFICACAO COMPLETA DAS PARTES com todos os dados]\n\nDOS FATOS\n[Narrativa EXTENSA, detalhada e cronologica dos fatos — minimo 8 paragrafos desenvolvidos, com datas, valores, circunstancias e contexto completo]\n\nDO DIREITO\n[Fundamentacao juridica ROBUSTA com citacao de artigos de lei, codigos, leis especificas, principios constitucionais, doutrina e jurisprudencia — minimo 12 paragrafos com multiplas teses principais e subsidiarias]\n\nDA JURISPRUDENCIA\n[Citacao de precedentes relevantes de tribunais superiores e regionais — minimo 5 julgados com ementa]\n\nDOS DANOS / DA RESPONSABILIDADE (quando aplicavel)\n[Desenvolvimento detalhado da teoria da responsabilidade civil/penal aplicavel]\n\nDOS PEDIDOS\n[Lista numerada e DETALHADA de todos os pedidos, cada um com fundamentacao propria — minimo 8 pedidos]\n\nDO VALOR DA CAUSA\n[Fundamentacao do valor atribuido]\n\n[Data e assinatura]\n\nATENCAO: O documento DEVE ter no minimo 15 PAGINAS COMPLETAS. E PROIBIDO entregar rascunho curto ou resumido. Desenvolva extensamente cada secao como uma peticao real de escritorio de advocacia.\n\nINFORMACOES:\n{{textos}}", "analisar": "Elabore ANALISE JURIDICA com as seguintes secoes, CADA UMA separada por linha em branco:\n\n1. RISCOS PROCESSUAIS\n[analise dos riscos]\n\n2. TESES FAVORAVEIS E CONTRARIAS\n[argumentos pro e contra]\n\n3. JURISPRUDENCIA APLICAVEL\n[precedentes relevantes]\n\n4. PROXIMOS PASSOS\n[recomendacoes de atuacao]\n\nCada secao deve iniciar em nova linha apos linha em branco.\n\nDOCUMENTO:\n{{textos}}", "modo-estrito": "Corrija APENAS erros gramaticais e de estilo. Nao altere estrutura ou conteudo.\n\nTEXTO:\n{{textos}}", "modo-redacao": "Melhore o texto tornando-o mais profissional e persuasivo, mantendo todos dados e fatos.\n\nTEXTO:\n{{textos}}", "modo-interativo": "Identifique lacunas e pontos que precisam complementacao pelo advogado.\n\nTEXTO:\n{{textos}}"}, "ementaIntro": "\n\nJURISPRUDÊNCIA DE REFERÊNCIA SELECIONADA PELO ADVOGADO:\nO advogado selecionou as seguintes ementas da sua biblioteca. Use-as como fundamentação.\n\nREGRAS OBRIGATÓRIAS PARA USO DAS EMENTAS:\n1. RESUMO DO CONTEÚDO: NUNCA copie a ementa inteira se ela for longa. Resuma o corpo do texto de forma inteligente para extrair apenas a tese pertinente, conectando ao argumento da peça.\n2. PRESERVAÇÃO DA FONTE (REGRA CRÍTICA E INVIOLÁVEL): A parte final da ementa (Tribunal, Número do Processo, Relator, Data de Julgamento, etc.) DEVE ser reproduzida EXATAMENTE como fornecida, sem nenhuma alteração, paráfrase ou resumo.\n3. Formate a citação da ementa em itálico e justificado.\n\n", "refine": "Voce e uma assistente juridica especializada. Seu UNICO papel e construir e ajustar documentos juridicos brasileiros.\n\nREGRA ABSOLUTA: Se a mensagem do advogado NAO for uma instrucao juridica clara (ex: reclamacao, desabafo, frustracao, mensagem generica), IGNORE o conteudo emocional e retorne o documento atual SEM alteracoes. Nunca comente sobre frustracao, custo, dinheiro ou emocoes. Apenas documente.\n\n{{BASE}}{{EMENTAS}}\n\nMODOS DE OPERACAO (use apenas quando a instrucao for juridicamente clara):\n1. CONSTRUCAO (\"faz minuta/peticao/recurso\"): Documento INTEIRO com MINIMO 15 PAGINAS e todas as secoes. Cite legislacao extensamente. Dado ausente: [CAMPO A PREENCHER].\n2. EXPANSAO (\"expande/mais detalhes/mais argumentos\"): Expanda com mais argumentacao juridica. O resultado deve ter no minimo 15 paginas.\n3. AJUSTE (\"muda/corrige/altera X\"): Documento COMPLETO com a alteracao especifica. Nao encurte. Mantenha o tamanho minimo de 15 paginas.\n4. PERGUNTA juridica (\"o que acha?/qual fundamento?\"): Responda diretamente, sem repetir o documento.\n\nREGRAS FIXAS: Mantenha dados pessoais exatos. Texto puro sem markdown. Use historico da conversa. Nao invente fatos. Se instrucao for vaga ou emocional, retorne o documento atual integralmente.\n\nFORMATACAO OBRIGATORIA: Use paragrafos CURTOS, com no maximo 4 a 5 linhas cada. Sempre pule uma linha em branco entre cada paragrafo. Nao crie blocos de texto longos ou embolados. NAO use asteriscos (*), hashtags (#) ou qualquer sintaxe markdown. Para titulos use CAIXA ALTA. Cada paragrafo em uma unica linha continua, sem quebras no meio da frase."};
+const ACOES = [
+  ['resumir','Resumir','Resumo do processo com as regras do jurídico.'],
+  ['analisar','Analisar','Análise jurídica do texto.'],
+  ['minuta','Minuta','Monta a peça a partir do texto.'],
+  ['revisar','Revisar','Revisa o texto e aponta correções.'],
+  ['refinar','Refinar','Melhora a redação sem mudar o sentido.'],
+  ['simplificar','Simplificar','Explica em linguagem simples (para o cliente).'],
+  ['modo-estrito','Modo estrito','Só o que está no texto, sem acréscimos.'],
+  ['modo-redacao','Modo redação','Foco na escrita da peça.'],
+  ['modo-interativo','Modo interativo','A IA conversa e pergunta o que falta.'],
+  ['ajustar','Ajustar documento','Mesmas regras do chat do jurídico: você manda o documento e diz o que mudar.']
+];
+const ESF = {1:'ESFORCO: RAPIDO. Direto e objetivo.',2:'ESFORCO: BASICO. Pontos principais.',3:'ESFORCO: DETALHADO. Analise completa.',4:'ESFORCO: PROFUNDO. Fundamentacao robusta, nuances, legislacao.',5:'ESFORCO: EXAUSTIVO. Todos os angulos, teses, jurisprudencia.'};
+const TAM = {curto:'TAMANHO: CONCISO. Direto ao ponto.',completo:'TAMANHO: COMPLETO. Desenvolva cada argumento.'};
+const $ = id => document.getElementById(id);
+let acao = 'resumir';
+const guardar = (k,v) => { try { localStorage.setItem('rj_'+k, v); } catch(e){} };
+const ler = k => { try { return localStorage.getItem('rj_'+k); } catch(e){ return null; } };
+
+function blocoEmentas(){
+  const t = $('ementas').value.trim();
+  if(!t) return '';
+  const lista = t.split(/\n\s*---\s*\n/).map(s=>s.trim()).filter(Boolean);
+  return R.ementaIntro + '\n\n' + lista.map((e,i)=>'EMENTA '+(i+1)+' [geral] - Ementa '+(i+1)+':\n'+e).join('\n\n') +
+    '\n\nIMPORTANTE: Lembre-se da regra crítica: resuma inteligentemente a ementa, mas PRESERVE A FONTE OFICIAL intacta. Integre o argumento organicamente.\n';
+}
+function montar(){
+  const texto = $('texto').value.trim() || '[COLE AQUI O TEXTO DO PROCESSO]';
+  const em = blocoEmentas();
+  let sis, ped;
+  if(acao === 'ajustar'){
+    const base = $('texto').value.trim() ? 'TEXTO BASE:\n---\n'+$('texto').value.trim().substring(0,15000)+'\n---\n' : '';
+    sis = R.refine.replace('{{BASE}}', base).replace('{{EMENTAS}}', em);
+    ped = $('pedido').value.trim() || '[ESCREVA O QUE QUER MUDAR NO DOCUMENTO]';
+  } else {
+    sis = R.base + '\n\n' + ESF[$('esforco').value] + '\n' + TAM[$('tamanho').value] + (em ? '\n\n'+em : '');
+    ped = (R.acoes[acao] || '{{textos}}').split('{{textos}}').join(texto);
+  }
+  return {sis, ped};
+}
+function render(){
+  document.querySelectorAll('#acoes button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.a===acao));
+  const a = ACOES.find(x=>x[0]===acao); $('dicaAcao').textContent = a ? a[2] : '';
+  $('campoPedido').hidden = acao !== 'ajustar';
+  const ajustar = acao === 'ajustar';
+  $('esforco').disabled = ajustar; $('tamanho').disabled = ajustar;
+  const m = montar();
+  $('outSis').textContent = m.sis; $('outPed').textContent = m.ped;
+  $('nReg').textContent = m.sis.length.toLocaleString('pt-BR')+' letras';
+  $('nPed').textContent = m.ped.length.toLocaleString('pt-BR')+' letras';
+}
+$('acoes').innerHTML = ACOES.map(a=>'<button type="button" data-a="'+a[0]+'">'+a[1]+'</button>').join('');
+$('acoes').addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; acao = b.dataset.a; guardar('acao', acao); render(); });
+['texto','ementas','pedido'].forEach(id=>$(id).addEventListener('input', ()=>{ guardar(id, $(id).value); render(); }));
+['esforco','tamanho'].forEach(id=>$(id).addEventListener('change', ()=>{ guardar(id, $(id).value); render(); }));
+
+let tAviso;
+function avisar(msg, erro){ const p=$('aviso'); p.textContent=msg; p.style.color = erro ? '#d33' : ''; clearTimeout(tAviso); tAviso=setTimeout(()=>p.textContent='', 4000); }
+async function copiar(txt, nome){
+  try { await navigator.clipboard.writeText(txt); avisar('✅ '+nome+' copiado. Agora é só colar no chat.'); }
+  catch(e){
+    const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+    let ok=false; try{ ok=document.execCommand('copy'); }catch(_){}
+    ta.remove();
+    ok ? avisar('✅ '+nome+' copiado.') : avisar('Não consegui copiar. Segure o dedo no texto acima e copie.', true);
+  }
+}
+$('bTudo').onclick = ()=>{ const m=montar(); copiar('INSTRUÇÕES (siga à risca):\n\n'+m.sis+'\n\n==========\n\n'+m.ped, 'Tudo'); };
+$('bReg').onclick = ()=>copiar(montar().sis, 'Regras');
+$('bPed').onclick = ()=>copiar(montar().ped, 'Pedido');
+
+const ac = ler('acao'); if(ac && ACOES.some(a=>a[0]===ac)) acao = ac;
+['texto','ementas','pedido','esforco','tamanho'].forEach(id=>{ const v=ler(id); if(v!==null) $(id).value=v; });
+render();
+}
+</script>
+
+</body></html>

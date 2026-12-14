@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sem Chiclete — tira o esticar sem travar</title>
+<script id="sk-sem-chiclete">/* Sem Chiclete 10/12: só desliga o efeito de esticar. Não bloqueia o dedo, não trava a rolagem. */
+(function(){if(window.__semChiclete)return;window.__semChiclete=1;
+var st=document.createElement('style');st.id='sk-sem-chiclete-css';st.textContent='html,body{overscroll-behavior-y:none}';(document.head||document.documentElement).appendChild(st);
+function rola(n){var c=getComputedStyle(n);return /(auto|scroll|overlay)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+1;}
+addEventListener('touchstart',function(e){var n=e.target,cad=[];for(;n&&n.nodeType===1&&n!==document.body&&n!==document.documentElement;n=n.parentElement){if(rola(n))cad.push(n);}
+if(!cad.length)return;var se=document.scrollingElement||document.documentElement,bd=document.body;var pag=(se.scrollHeight>se.clientHeight+1)||(bd&&rola(bd));var fora=pag?null:cad[cad.length-1];
+for(var i=0;i<cad.length;i++){var el=cad[i];if(el.__sc)continue;var ob=getComputedStyle(el).overscrollBehaviorY;
+if(el===fora||ob==='contain'){el.__sc=1;el.style.overscrollBehaviorY='none';}}},{passive:true,capture:true});})();</script>
+<style>
+:root{--bg:#f4f6f9;--cx:#fff;--tx:#1d2330;--mu:#5b6475;--li:#d6dbe3;--az:#2563eb;--vd:#15803d;--vm:#b91c1c;--am:#a16207}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--cx:#18202b;--tx:#e6edf3;--mu:#9aa6b6;--li:#2b3644;--az:#3b82f6;--vd:#4ade80;--vm:#f87171;--am:#facc15}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:21px;margin:4px 0 6px}
+.mu{color:var(--mu);font-size:14px}
+.cx{background:var(--cx);border:1px solid var(--li);border-radius:12px;padding:12px;margin:12px 0}
+.bt{display:block;width:100%;padding:13px;margin:8px 0;border:0;border-radius:10px;background:var(--az);color:#fff;font-size:16px;font-weight:600}
+.bt.b2{background:transparent;color:var(--tx);border:1px solid var(--li)}
+.bt:disabled{opacity:.45}
+.arq{border-top:1px solid var(--li);padding:8px 0;overflow-wrap:anywhere}
+.arq:first-child{border-top:0}
+.arq b{font-size:14px}
+.it{font-size:13px;margin:3px 0 0 4px}
+.vd{color:var(--vd)}.vm{color:var(--vm)}.am{color:var(--am)}
+#res:empty{display:none}
+code{font-size:12px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>🫧 Sem Chiclete</h1>
+<p class="mu">Coloque o projeto (o <b>.zip</b> inteiro ou os arquivos <b>.html</b>). Ele olha <b>arquivo por arquivo</b>, mostra o que estica e o que trava, e conserta com um toque.</p>
+
+<div class="cx">
+  <input type="file" id="ent" multiple accept=".zip,.html,.htm,.css,.js,application/zip" hidden>
+  <button class="bt" id="escolher">📂 Escolher o projeto (.zip ou .html)</button>
+  <div id="nome" class="mu"></div>
+</div>
+
+<div class="cx" id="res"></div>
+
+<div class="cx" id="acoes" hidden>
+  <button class="bt" id="consertar">✅ Consertar e baixar</button>
+  <button class="bt b2" id="compartilhar" hidden>📤 Enviar (Drive, WhatsApp…)</button>
+  <p class="mu" id="st"></p>
+</div>
+
+<details class="cx"><summary><b>O que ele faz (e o que NÃO faz)</b></summary>
+<ul class="mu">
+<li><b>Tira as "travas" antigas</b> (o bloco <code>tela-firme</code> e o vigia do dedo). Eram elas que às vezes congelavam a tela.</li>
+<li><b>Põe o "Sem Chiclete"</b>: uma linha que só desliga o efeito de esticar. Ele <b>não segura o dedo</b> e <b>não bloqueia a rolagem</b> — por isso não tem como travar.</li>
+<li>Nas caixas que rolam dentro de outra (ex.: a folha do Editor), ele deixa passar a rolagem para a página. Assim a página continua descendo.</li>
+<li>Outras coisas suspeitas (ex.: <code>position:fixed</code> no body) ele <b>só avisa</b> e não mexe, para não estragar o layout.</li>
+<li>Nada sai do aparelho. Não usa internet, só para abrir .zip na 1ª vez.</li>
+</ul></details>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (i) => document.getElementById(i);
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const SCRIPT = document.getElementById('sk-sem-chiclete').outerHTML.replace(/<\/script>$/, '<' + '/script>');
+  let entrada = null; // { tipo:'zip'|'soltos', zip?, arquivos:[{nome, texto?, bin?}] , nomeSaida }
+  let analise = [];
+
+  // ---------- o que procurar ----------
+  const REMOVE = [
+    { re: /<style\s+id=["']tela-firme["'][^>]*>[\s\S]*?<\/style>/gi, nome: 'trava "tela-firme" (estilo)' },
+    { re: /<script\s+id=["']tela-firme-guarda["'][^>]*>[\s\S]*?<\/script>/gi, nome: 'vigia do dedo "tela-firme" (trava)' },
+    { re: /<style\s+id=["']sem-esticar["'][^>]*>[\s\S]*?<\/style>/gi, nome: 'regra antiga "sem-esticar"' },
+    { re: /<script\s+id=["']sk-sem-chiclete["'][^>]*>[\s\S]*?<\/script>/gi, nome: '(Sem Chiclete antigo — troco pelo novo)', quieto: true }
+  ];
+  const AVISOS = [
+    { re: /addEventListener\(\s*["']touchmove["'][\s\S]{0,400}?preventDefault/, nome: 'segura o dedo (touchmove + preventDefault) — pode travar a rolagem' },
+    { re: /\bbody\s*\{[^}]*position\s*:\s*fixed/i, nome: 'body com position:fixed (a página vira uma caixa)' },
+    { re: /\bhtml\s*\{[^}]*overflow\s*:\s*hidden/i, nome: 'html com overflow:hidden (a página não rola sozinha)' },
+    { re: /\b(html|body)\s*\{[^}]*touch-action\s*:\s*none/i, nome: 'touch-action:none na página (dedo bloqueado)' },
+    { re: /(^|[}\s,])\*\s*\{[^}]*overscroll-behavior\s*:\s*(none|contain)/m, nome: 'overscroll em TUDO (*) — trava a rolagem em caixas dentro da página' }
+  ];
+  const ESTICA = /overscroll-behavior(-y)?\s*:\s*(none)/i;
+
+  function analisar(nome, t) {
+    const r = { nome, tira: [], avisos: [], estica: false, html: /\.html?$/i.test(nome) };
+    for (const p of REMOVE) { const m = t.match(p.re); if (m && !p.quieto) r.tira.push(p.nome + (m.length > 1 ? ' ×' + m.length : '')); }
+    let semTravas = t; for (const p of REMOVE) semTravas = semTravas.replace(p.re, '');
+    for (const a of AVISOS) if (a.re.test(semTravas)) r.avisos.push(a.nome);
+    if (r.html) r.estica = !ESTICA.test(t) && !/sk-sem-chiclete/.test(t);
+    r.jaTem = /id=["']sk-sem-chiclete["']/.test(t);
+    return r;
+  }
+  function consertar(t) {
+    for (const p of REMOVE) t = t.replace(p.re, '');
+    if (/<\/head>/i.test(t)) return t.replace(/<\/head>/i, SCRIPT + '\n</head>');
+    if (/<body[^>]*>/i.test(t)) return t.replace(/<body[^>]*>/i, (m) => m + '\n' + SCRIPT);
+    return SCRIPT + '\n' + t;
+  }
+
+  // ---------- entrada ----------
+  $('escolher').onclick = () => $('ent').click();
+  $('ent').onchange = async (e) => {
+    const fs = [...e.target.files]; if (!fs.length) return;
+    $('res').innerHTML = '<p class="mu">⏳ Olhando arquivo por arquivo…</p>'; $('acoes').hidden = true;
+    try {
+      const zipF = fs.find((f) => /\.zip$/i.test(f.name) || /zip/.test(f.type));
+      if (zipF) {
+        if (!window.JSZip) throw new Error('Para abrir .zip, a 1ª vez precisa de internet (carrega o JSZip). Ou escolha os .html soltos.');
+        const z = await JSZip.loadAsync(zipF);
+        const arquivos = [];
+        for (const n of Object.keys(z.files)) { const f = z.files[n]; if (f.dir) continue; arquivos.push({ nome: n, z: f }); }
+        entrada = { tipo: 'zip', zip: z, arquivos, nomeSaida: zipF.name.replace(/\.zip$/i, '') + '-sem-chiclete.zip' };
+        $('nome').textContent = '📦 ' + zipF.name + ' — ' + arquivos.length + ' arquivos';
+      } else {
+        entrada = { tipo: 'soltos', arquivos: fs.map((f) => ({ nome: f.name, f })), nomeSaida: '' };
+        $('nome').textContent = '📄 ' + fs.length + ' arquivo(s)';
+      }
+      analise = [];
+      for (const a of entrada.arquivos) {
+        if (!/\.(html?|css|js)$/i.test(a.nome)) continue;
+        a.texto = a.z ? await a.z.async('string') : await a.f.text();
+        const r = analisar(a.nome, a.texto); r.ref = a; analise.push(r);
+        if (/\.js$/i.test(a.nome)) {
+          // páginas escondidas DENTRO do .js (as "caixinhas" das ferramentas)
+          const re = /J_FERR\[\s*["']([^"']+)["']\s*\]\s*=\s*("(?:[^"\\]|\\.)*")/g; let m, q = 0;
+          while ((m = re.exec(a.texto))) {
+            let h; try { h = JSON.parse(m[2]); } catch (x) { continue; }
+            const ri = analisar(a.nome + '  ➜  ' + m[1], h); ri.html = true; ri.dentro = { arq: a, chave: m[1] }; ri.texto = h; analise.push(ri); q++;
+          }
+          const soltas = (a.texto.match(/<!doctype html/gi) || []).length - q;
+          if (soltas > 0) r.avisos.push('tem ' + soltas + ' página(s) escrita(s) dentro deste código (não consigo separar sozinho)');
+        }
+      }
+      pintar();
+    } catch (x) { $('res').innerHTML = '<p class="vm">❌ ' + esc(x.message || x) + '</p>'; }
+    e.target.value = '';
+  };
+
+  function pintar() {
+    const html = analise.filter((r) => r.html);
+    const comTrava = analise.filter((r) => r.tira.length), comAviso = analise.filter((r) => r.avisos.length);
+    const estica = html.filter((r) => r.estica && !r.jaTem);
+    let h = '<p><b>Resultado:</b> ' + analise.length + ' arquivos de código olhados (' + html.length + ' páginas .html).</p>' +
+      '<p class="' + (comTrava.length ? 'vm' : 'vd') + '">🔒 Travas antigas para tirar: <b>' + comTrava.length + '</b> arquivo(s)</p>' +
+      '<p class="' + (estica.length ? 'am' : 'vd') + '">🫧 Páginas que esticam: <b>' + estica.length + '</b></p>' +
+      '<p class="' + (comAviso.length ? 'am' : 'vd') + '">⚠️ Coisas suspeitas (só aviso, não mexo): <b>' + comAviso.length + '</b> arquivo(s)</p>';
+    const mostrar = analise.filter((r) => r.tira.length || r.avisos.length || (r.html && (r.estica || r.jaTem)));
+    if (mostrar.length) h += '<details' + (mostrar.length <= 12 ? ' open' : '') + '><summary>Ver arquivo por arquivo (' + mostrar.length + ')</summary>' +
+      mostrar.map((r) => '<div class="arq"><b>' + esc(r.nome) + '</b>' +
+        (r.dentro ? '<div class="it mu">📦 página que fica dentro do arquivo .js</div>' : '') + r.tira.map((t) => '<div class="it vm">🔒 ' + esc(t) + ' → <b>vou tirar</b></div>').join('') +
+        (r.html ? (r.jaTem ? '<div class="it vd">✅ já tem o Sem Chiclete (vou pôr o mais novo)</div>' : '<div class="it am">🫧 vou pôr o Sem Chiclete</div>') : '') +
+        r.avisos.map((t) => '<div class="it am">⚠️ ' + esc(t) + ' (não mexo)</div>').join('') + '</div>').join('') + '</details>';
+    if (!html.length) h += '<p class="am">Não achei nenhuma página .html. O conserto vai nas páginas.</p>';
+    $('res').innerHTML = h;
+    $('acoes').hidden = !html.length; $('st').textContent = ''; $('compartilhar').hidden = true;
+  }
+
+  // ---------- consertar ----------
+  let ultimo = null;
+  $('consertar').onclick = async () => {
+    if (!entrada) return;
+    const b = $('consertar'); b.disabled = true; $('st').textContent = '⏳ Consertando…';
+    try {
+      let n = 0;
+      if (entrada.tipo === 'zip') {
+        const js = new Map();
+        for (const r of analise) {
+          if (!r.html) continue;
+          if (r.dentro) { const a = r.dentro.arq; let t = js.has(a) ? js.get(a) : a.texto; const k = r.dentro.chave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            t = t.replace(new RegExp('(J_FERR\\[\\s*["\']' + k + '["\']\\s*\\]\\s*=\\s*)("(?:[^"\\\\]|\\\\.)*")'), (all, pre) => pre + JSON.stringify(consertar(r.texto)).replace(/<\//g, '<\\/'));
+            js.set(a, t); n++; }
+          else { entrada.zip.file(r.ref.nome, consertar(r.ref.texto)); n++; }
+        }
+        for (const [a, t] of js) entrada.zip.file(a.nome, t);
+        const blob = await entrada.zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+        ultimo = new File([blob], entrada.nomeSaida, { type: 'application/zip' });
+      } else {
+        const hs = analise.filter((r) => r.html);
+        if (hs.length === 1) { ultimo = new File([consertar(hs[0].ref.texto)], hs[0].nome.replace(/\.html?$/i, '') + '-sem-chiclete.html', { type: 'text/html' }); n = 1; }
+        else {
+          if (!window.JSZip) throw new Error('Para devolver vários arquivos juntos precisa do JSZip (internet na 1ª vez). Faça um de cada vez.');
+          const z = new JSZip(); for (const r of hs) { z.file(r.nome, consertar(r.ref.texto)); n++; }
+          ultimo = new File([await z.generateAsync({ type: 'blob' })], 'paginas-sem-chiclete.zip', { type: 'application/zip' });
+        }
+      }
+      baixar(ultimo);
+      $('st').innerHTML = '<span class="vd">✅ Pronto: ' + n + ' página(s) consertada(s). Baixei <b>' + esc(ultimo.name) + '</b>.</span> O seu arquivo original não foi mexido.';
+      $('compartilhar').hidden = !(navigator.canShare && navigator.canShare({ files: [ultimo] }));
+    } catch (x) { $('st').innerHTML = '<span class="vm">❌ ' + esc(x.message || x) + '</span>'; }
+    b.disabled = false;
+  };
+  $('compartilhar').onclick = async () => { try { await navigator.share({ files: [ultimo], title: ultimo.name }); } catch (e) {} };
+  function baixar(f) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+  window.__semChicleteTeste = { analisar, consertar };
+})();
+</script>
+</body>
+</html>

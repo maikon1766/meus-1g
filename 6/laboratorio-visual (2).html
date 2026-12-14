@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<script id="sem-cache">if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})}).catch(function(){});</script>
+<style id="tela-firme">html,body{overscroll-behavior:none}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🎯 Tocar e mudar</title>
+<!--
+  🎯 LABORATÓRIO VISUAL — "Tocar e mudar" (Mini SK, 05/12)
+  Abra um HTML, toque em cima de qualquer coisa da tela e mude ali mesmo:
+  texto, cor, tamanho, espaço, cantos, esconder, apagar — sem procurar código.
+  Coisa difícil? 🤖 a IA muda SÓ aquele pedaço (gasta pouco).
+  Tudo tem ↩ Desfazer. Salva o HTML inteiro, limpo.
+  Dentro do Mini SK: abre e salva os arquivos do projeto e usa a IA dele.
+  Sozinho: 📂 abre um .html do aparelho e ⬇ baixa o resultado.
+-->
+<style>
+:root{--bg:#14171c;--bg2:#1d2128;--bg3:#262b33;--tx:#e7eaee;--mut:#9aa4b1;--bd:#353b45;--az:#2563eb;--vm:#dc2626;--vd:#16a34a}
+@media (prefers-color-scheme:light){:root{--bg:#f3f4f6;--bg2:#fff;--bg3:#e9ecf0;--tx:#16191d;--mut:#5b6573;--bd:#d3d8df}}
+html,body,*{overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,sans-serif;touch-action:pan-x pan-y}
+button,select,input,textarea{font:inherit;color:inherit}
+.bt{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg2);cursor:pointer;white-space:nowrap}
+.bt:disabled{opacity:.45}
+.bt.f{background:var(--az);border-color:var(--az);color:#fff}
+.bt.on{background:var(--vd);border-color:var(--vd);color:#fff}
+.bt.vm{border-color:var(--vm);color:var(--vm)}
+#app{display:flex;flex-direction:column;height:100%}
+#topo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;background:var(--bg2);border-bottom:1px solid var(--bd);flex-shrink:0}
+#topo select{max-width:42vw;min-height:40px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);padding:0 6px}
+#palco{flex:1;position:relative;background:#fff;min-height:0}
+#palco iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:var(--bg);color:var(--mut)}
+#folha{flex-shrink:0;max-height:52vh;overflow:auto;background:var(--bg2);border-top:2px solid var(--az);padding:8px 10px calc(8px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+#folha[hidden]{display:none}
+#folha{max-height:42vh}
+#folha .abas{display:flex;gap:4px;overflow-x:auto;margin:6px 0 2px;scrollbar-width:none;position:sticky;top:-8px;background:var(--bg2);padding:4px 0;z-index:2}
+#folha .abas button{flex-shrink:0;min-height:36px;padding:4px 10px;border-radius:18px;border:1px solid var(--bd);background:transparent;cursor:pointer}
+#folha .abas button.on{background:var(--az);border-color:var(--az);color:#fff}
+#folha .painel[hidden]{display:none}
+#folha.baixa .abas,#folha.baixa .painel{display:none}
+@media (orientation:landscape) and (min-width:560px){
+ #app{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,38%);grid-template-rows:auto minmax(0,1fr) auto}
+ #topo{grid-column:1/-1}#palco{grid-column:1;grid-row:2}#msg{grid-column:1/-1;grid-row:3}
+ #folha{grid-column:2;grid-row:2;max-height:none;border-top:0;border-left:2px solid var(--az)}
+ #folha[hidden]+#msg{grid-column:1/-1}
+}
+html[data-tema="escuro"]{--bg:#14171c;--bg2:#1d2128;--bg3:#262b33;--tx:#e7eaee;--mut:#9aa4b1;--bd:#353b45}
+html[data-tema="claro"]{--bg:#f3f4f6;--bg2:#fff;--bg3:#e9ecf0;--tx:#16191d;--mut:#5b6573;--bd:#d3d8df}
+
+#folha h3{margin:0;font-size:16px;flex:1;overflow-wrap:anywhere}
+.ln{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.ln input[type=text],.ln textarea{flex:1;min-width:150px;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);font-size:16px}
+.ln textarea{min-height:56px}
+.cor{display:flex;align-items:center;gap:4px;border:1px solid var(--bd);border-radius:10px;padding:2px 6px;min-height:36px;background:var(--bg)}
+.cor input{width:34px;height:30px;border:0;padding:0;background:none}
+.mut{color:var(--mut);font-size:13px}
+#msg{font-size:13px;color:var(--mut);padding:4px 8px;background:var(--bg2);border-top:1px solid var(--bd);min-height:18px;flex-shrink:0}
+details.mais{margin-top:8px;border:1px solid var(--bd);border-radius:10px;padding:6px 8px}details.mais summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+#ajustes{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+#ajustes[hidden]{display:none}
+#ajustes .cx{background:var(--bg2);width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:14px;max-height:80vh;overflow:auto}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topo">
+    <button class="bt" id="b-abrir" title="Abrir um HTML">📂</button>
+    <select id="s-arq" hidden title="HTML do projeto"></select>
+    <button class="bt on" id="b-modo" title="Ligado: tocar seleciona. Desligado: o app funciona normal">🎯 Tocar</button>
+    <button class="bt" id="b-voltar" title="Desfazer" disabled>↩</button>
+    <button class="bt f" id="b-salvar" title="Salvar o HTML" disabled>💾 Salvar</button>
+    <button class="bt" id="b-ajustes" title="Ajustes do app inteiro">⚙️ Tudo</button>
+    <button class="bt" id="b-tema" title="Claro ou escuro (só esta ferramenta)">🌓</button>
+    <input type="file" id="f-arq" accept=".html,.htm,text/html" hidden>
+  </div>
+  <div id="palco"><div id="vazio"><div><div style="font-size:42px">🎯</div><b>Tocar e mudar</b><br><br>Abra um HTML (📂). Depois toque em cima de qualquer coisa da tela para mudar: texto, cor, tamanho, esconder…<br><br>Tudo tem ↩ Desfazer.</div></div></div>
+  <div id="folha" hidden></div>
+  <div id="msg"></div>
+</div>
+<div id="ajustes" hidden><div class="cx">
+  <div class="ln" style="margin:0"><b style="flex:1;font-size:17px">⚙️ O app inteiro</b><button class="bt" id="aj-x">Fechar</button></div>
+  <p class="mut">Muda o app todo de uma vez. Tudo tem ↩ Desfazer.</p>
+  <div class="ln"><button class="bt f" id="aj-firme">🧷 Tela firme (sem chiclete, sem zoom, sem escorregar)</button></div>
+  <div class="ln"><span style="flex:1">🔠 Letra do app todo</span><button class="bt" id="aj-l-">A−</button><button class="bt" id="aj-l+">A+</button></div>
+  <div class="ln"><span style="flex:1">🎨 Fundo do app</span><label class="cor"><input type="color" id="aj-fundo" value="#ffffff"></label><span style="flex:1">Letra</span><label class="cor"><input type="color" id="aj-letra" value="#111111"></label></div>
+</div></div>
+
+<script>
+(function () {
+  'use strict';
+  // ── dentro do Mini SK? ──
+  let TOPO = null; try { if (window.parent !== window && window.parent.SK && window.parent.SK.fs) TOPO = window.parent.SK; } catch (e) {}
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const msg = (t) => { $('msg').textContent = t || ''; };
+
+  let fonte = null;      // o documento "de verdade" (é ele que é salvo)
+  let caminho = '';      // arquivo no projeto (Mini SK) ou nome do arquivo
+  let doctype = '<!doctype html>';
+  let pilha = [];        // ↩ desfazer
+  let sel = null;        // id do que está selecionado
+  let tocar = true;
+  let proxId = 1;
+  let apagarArmado = false;
+
+  // ── nomes em português ──
+  const NOMES = { button: 'Botão', a: 'Link', img: 'Imagem', input: 'Campo', textarea: 'Caixa de texto', select: 'Lista de escolher', option: 'Opção', h1: 'Título', h2: 'Título', h3: 'Título', h4: 'Título', h5: 'Título', h6: 'Título', p: 'Parágrafo', span: 'Texto', label: 'Texto', b: 'Texto em negrito', strong: 'Texto em negrito', i: 'Texto inclinado', em: 'Texto', small: 'Texto pequeno', li: 'Item da lista', ul: 'Lista', ol: 'Lista', table: 'Tabela', tr: 'Linha da tabela', td: 'Célula', th: 'Célula do topo', svg: 'Desenho', nav: 'Barra de navegação', header: 'Topo', footer: 'Rodapé', main: 'Parte principal', section: 'Seção', article: 'Bloco', aside: 'Lateral', form: 'Formulário', div: 'Caixa', body: 'A página toda', details: 'Bloco que abre e fecha', summary: 'Título do bloco que abre', video: 'Vídeo', audio: 'Áudio', canvas: 'Área de desenho', iframe: 'Janela de outra página', hr: 'Linha' };
+  const nome = (el) => NOMES[el.tagName.toLowerCase()] || 'Parte (' + el.tagName.toLowerCase() + ')';
+  const resumo = (el) => { const t = (el.value || el.textContent || el.getAttribute('alt') || el.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim(); return t ? '“' + (t.length > 40 ? t.slice(0, 40) + '…' : t) + '”' : ''; };
+
+  // ── marcar cada parte com um número (some ao salvar) ──
+  function marcar(raiz) { raiz.querySelectorAll('*').forEach((el) => { if (!el.hasAttribute('data-lv')) el.setAttribute('data-lv', String(proxId++)); }); if (raiz.documentElement && !raiz.documentElement.hasAttribute('data-lv')) raiz.documentElement.setAttribute('data-lv', String(proxId++)); }
+  const naFonte = (id) => fonte.querySelector('[data-lv="' + id + '"]');
+  const noPalco = (id) => { const d = palco(); return d ? d.querySelector('[data-lv="' + id + '"]') : null; };
+  const palco = () => { const f = $('palco').querySelector('iframe'); try { return f && f.contentDocument; } catch (e) { return null; } };
+  function textoLimpo() {
+    const c = fonte.documentElement.cloneNode(true);
+    c.removeAttribute('data-lv'); c.querySelectorAll('[data-lv]').forEach((el) => el.removeAttribute('data-lv'));
+    return doctype + '\n' + c.outerHTML;
+  }
+
+  // ── abrir ──
+  function carregar(html, nomeArq) {
+    const m = /^\s*(<!doctype[^>]*>)/i.exec(html); doctype = m ? m[1] : '<!doctype html>';
+    fonte = new DOMParser().parseFromString(html, 'text/html'); proxId = 1; marcar(fonte);
+    caminho = nomeArq || ''; pilha = []; sel = null; fecharFolha(); mostrar();
+    $('b-salvar').disabled = false; $('b-voltar').disabled = true;
+    msg('📄 ' + (caminho || 'arquivo') + ' — toque em cima do que quer mudar.');
+  }
+  // arquivos do projeto (css/js) entram junto para a página aparecer certa
+  function montarParaVer() {
+    const d = fonte.cloneNode(true);
+    if (TOPO) {
+      const pasta = caminho.includes('/') ? caminho.split('/').slice(0, -1).join('/') + '/' : '';
+      const ler = (href) => { if (!href || /^(https?:|data:|\/\/|blob:)/i.test(href)) return null; let p = (pasta + href.split('?')[0].replace(/^\.\//, '')); const partes = []; for (const x of p.split('/')) { if (x === '..') partes.pop(); else if (x && x !== '.') partes.push(x); } p = partes.join('/'); try { return TOPO.fs.read(p); } catch (e) { return null; } };
+      d.querySelectorAll('link[rel~="stylesheet"][href]').forEach((l) => { const t = ler(l.getAttribute('href')); if (t != null) { const s = d.createElement('style'); s.textContent = t; l.replaceWith(s); } });
+      if (TOPO.fs.readDataURL) d.querySelectorAll('img[src],link[rel~="icon"][href],source[src],video[poster]').forEach((el) => { const at = el.hasAttribute('src') ? 'src' : el.hasAttribute('href') ? 'href' : 'poster'; const h = el.getAttribute(at); if (!h || /^(https?:|data:|\/\/|blob:)/i.test(h)) return; let p = (pasta + h.split('?')[0].replace(/^\.?\//, '')); const pt = []; for (const x of p.split('/')) { if (x === '..') pt.pop(); else if (x && x !== '.') pt.push(x); } const u = TOPO.fs.readDataURL(pt.join('/')); if (u) el.setAttribute(at, u); });
+      d.querySelectorAll('script[src]').forEach((sc) => { if (/\.(tsx|ts|jsx)(\?|$)/i.test(sc.getAttribute('src'))) { sc.remove(); return; } const t = ler(sc.getAttribute('src')); if (t != null) { const n = d.createElement('script'); for (const a of sc.attributes) if (a.name !== 'src') n.setAttribute(a.name, a.value); n.textContent = t.replace(/<\/script/gi, '<\\/script'); sc.replaceWith(n); } });
+    }
+    return doctype + '\n' + d.documentElement.outerHTML;
+  }
+  function mostrar() {
+    $('vazio') && ($('vazio').hidden = true);
+    const velho = $('palco').querySelector('iframe'); if (velho) velho.remove();
+    const f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups');
+    f.srcdoc = montarParaVer();
+    f.onload = () => { ligarToque(); if (sel) { const el = noPalco(sel); if (el) { destacar(el); abrirFolha(el); } else fecharFolha(); } };
+    $('palco').appendChild(f);
+  }
+
+  // ── tocar para selecionar ──
+  let realce = null;
+  function destacar(el) {
+    const d = palco(); if (!d) return;
+    if (!realce || realce.ownerDocument !== d) { realce = d.createElement('div'); realce.setAttribute('data-lv-realce', '1'); realce.style.cssText = 'position:absolute;pointer-events:none;z-index:2147483647;border:3px solid #2563eb;border-radius:4px;box-shadow:0 0 0 2px rgba(255,255,255,.9);background:rgba(37,99,235,.06);transition:all .12s'; d.body.appendChild(realce); }
+    const r = el.getBoundingClientRect(), w = d.defaultView;
+    realce.style.left = (r.left + w.scrollX - 3) + 'px'; realce.style.top = (r.top + w.scrollY - 3) + 'px'; realce.style.width = (r.width + 6) + 'px'; realce.style.height = (r.height + 6) + 'px'; realce.style.display = 'block';
+  }
+  function tirarRealce() { if (realce) realce.style.display = 'none'; }
+  function ligarToque() {
+    const d = palco(); if (!d) return;
+    // 👆 TOQUE DE DEDO (celular) e clique (computador). A escolha é quando o dedo SAI da tela;
+    // se o dedo arrastou, foi rolagem — não escolhe nada. Os botões do app não disparam no modo 🎯.
+    let ini = null, ultima = 0;
+    const alvoDe = (t) => { let el = t; while (el && el.nodeType !== 1) el = el.parentNode; if (!el || (el.hasAttribute && el.hasAttribute('data-lv-realce'))) return null; return el === d.documentElement ? d.body : el; };
+    d.addEventListener('pointerdown', (ev) => { if (!tocar) return; ini = { x: ev.clientX, y: ev.clientY, t: ev.target }; ev.stopPropagation(); if (ev.pointerType === 'mouse') ev.preventDefault(); }, true);
+    d.addEventListener('pointerup', (ev) => {
+      if (!tocar || !ini) return; ev.stopPropagation();
+      const mexeu = Math.hypot(ev.clientX - ini.x, ev.clientY - ini.y), t = ini.t; ini = null;
+      if (mexeu > 12) return;
+      const el = alvoDe(t); if (el) { ultima = Date.now(); escolher(el); }
+    }, true);
+    d.addEventListener('pointercancel', () => { ini = null; }, true);
+    const bloqueia = (ev) => {
+      if (!tocar) return;
+      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+      if (ev.type === 'click' && Date.now() - ultima > 500) { const el = alvoDe(ev.target); if (el) { ultima = Date.now(); escolher(el); } }
+    };
+    ['click', 'mousedown', 'mouseup', 'dblclick', 'submit', 'contextmenu', 'auxclick'].forEach((t) => d.addEventListener(t, bloqueia, true));
+    ['touchstart', 'touchend'].forEach((t) => d.addEventListener(t, (ev) => { if (tocar) ev.stopPropagation(); }, true));
+    // dica que aparece por cima da tela
+    if (tocar && !d.getElementById('lv-dica')) { const di = d.createElement('div'); di.id = 'lv-dica'; di.setAttribute('data-lv-realce', '1'); di.textContent = '👆 Toque em qualquer coisa para mudar'; di.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;background:#1d4ed8;color:#fff;padding:8px 14px;border-radius:20px;font:600 15px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none;transition:opacity .4s'; d.body.appendChild(di); setTimeout(() => { di.style.opacity = '0'; setTimeout(() => di.remove(), 500); }, 3500); }
+    d.addEventListener('click', (ev) => {
+      if (tocar || !TOPO) return;
+      const ln = ev.target.closest && ev.target.closest('a[href]'); if (!ln) return;
+      const h = ln.getAttribute('href'); if (!h || /^(https?:|mailto:|tel:|#|javascript:)/i.test(h)) return;
+      const pasta = caminho.includes('/') ? caminho.split('/').slice(0, -1).join('/') + '/' : '';
+      const pt = []; for (const x of (pasta + h.split(/[?#]/)[0]).split('/')) { if (x === '..') pt.pop(); else if (x && x !== '.') pt.push(x); }
+      const alvo = pt.join('/'); let t = null; try { t = TOPO.fs.read(alvo); } catch (e) {}
+      if (t != null && /\.html?$/i.test(alvo)) { ev.preventDefault(); carregar(t, alvo); const s = $('s-arq'); if (s && [...s.options].some((o) => o.value === alvo)) s.value = alvo; }
+    });
+  }
+  function escolher(el) {
+    const id = el.getAttribute('data-lv');
+    if (!id || !naFonte(id)) { sel = null; destacar(el); abrirFolhaCodigo(el); return; }
+    sel = id; apagarArmado = false; destacar(el); abrirFolha(el);
+  }
+
+  // ── a folha de baixo (o que dá para mudar) ──
+  function fecharFolha() { $('folha').hidden = true; $('folha').innerHTML = ''; tirarRealce(); }
+  function abrirFolhaCodigo(el) {
+    $('folha').hidden = false;
+    $('folha').innerHTML = '<div class="ln" style="margin:0"><h3>⚙️ ' + esc(nome(el)) + ' ' + esc(resumo(el)) + '</h3><button class="bt" data-a="fechar">✕</button></div>' +
+      '<p class="mut">Esta parte é <b>criada pelo código</b> (JavaScript) quando o app roda — não está escrita no HTML. Para mudar, peça para a 🤖 IA no Mini SK (aba 🤖), dizendo o que é: "' + esc(nome(el) + ' ' + resumo(el)) + '".</p>' +
+      (el.parentElement ? '<div class="ln"><button class="bt" data-a="fora">🔲 Pegar a caixa de fora</button></div>' : '');
+    $('folha').dataset.vivo = '1'; folhaVivo = el;
+  }
+  let folhaVivo = null;
+  function abrirFolha(el) {
+    const f = naFonte(sel), folha = $('folha'); folhaVivo = el;
+    const cs = el.ownerDocument.defaultView.getComputedStyle(el);
+    const folhaSimples = !f.querySelector('*') || ['button', 'a', 'label', 'option'].includes(f.tagName.toLowerCase()) && f.children.length === 0;
+    const hex = (c) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c || ''); return m ? '#' + [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, '0')).join('') : '#000000'; };
+    const ehCampo = /^(input|textarea)$/i.test(f.tagName);
+    folha.hidden = false;
+    folha.innerHTML = '<div class="ln" style="margin:0"><h3>🎯 ' + esc(nome(el)) + ' ' + esc(resumo(el)) + '</h3><button class="bt" data-a="encolher" title="Encolher / abrir os ajustes">' + (folha.classList.contains('baixa') ? '▴' : '▾') + '</button><button class="bt" data-a="fechar" title="Fechar">✕</button></div>' +
+      (folhaSimples && !ehCampo && f.tagName !== 'IMG' ? '<div class="ln"><input type="text" id="v-texto" value="' + esc(f.textContent) + '"><button class="bt f" data-a="texto">✏️ Trocar o texto</button></div>' : '') +
+      (ehCampo ? '<div class="ln"><input type="text" id="v-texto" value="' + esc(f.getAttribute('placeholder') || '') + '" placeholder="texto de dica do campo"><button class="bt f" data-a="dica">✏️ Trocar a dica</button></div>' : '') +
+      '<div class="ln"><label class="cor">🎨 Letra <input type="color" id="v-cor" value="' + hex(cs.color) + '"></label><label class="cor">🖌 Fundo <input type="color" id="v-fundo" value="' + hex(cs.backgroundColor) + '"></label><button class="bt" data-a="semfundo" title="Tirar o fundo">⌫ fundo</button></div>' +
+      '<div class="ln"><span class="mut">🔠 Letra</span><button class="bt" data-a="l-">A−</button><button class="bt" data-a="l+">A+</button><span class="mut">⬜ Espaço</span><button class="bt" data-a="e-">−</button><button class="bt" data-a="e+">+</button><button class="bt" data-a="canto">◻ Cantos</button></div>' +
+      '<div class="ln"><button class="bt" data-a="largura">↔ Largura toda</button><button class="bt" data-a="centro">⊕ Centralizar</button><button class="bt" data-a="esconder">👁 Esconder</button><button class="bt vm" data-a="apagar">🗑 Apagar</button></div>' +
+      '<div class="ln"><span class="mut">↕ Lugar</span><button class="bt" data-a="subir" title="Passa para antes do vizinho de cima">⬆ Subir</button><button class="bt" data-a="descer" title="Passa para depois do vizinho de baixo">⬇ Descer</button>' + (el.parentElement && el !== el.ownerDocument.body ? '<button class="bt" data-a="fora">🔲 A caixa de fora</button>' : '') + '<button class="bt" data-a="duplicar">⧉ Duplicar</button></div>' +
+'<details class="mais"><summary>🔧 Mais ajustes (jeito, posição, largura, borda, sombra, letra…)</summary>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">📦 Jeito</span><button class="bt" data-st="display:block">Bloco</button><button class="bt" data-st="display:inline-block">Na linha</button><button class="bt" data-st="display:flex;flex-direction:row;flex-wrap:wrap">Lado a lado</button><button class="bt" data-st="display:flex;flex-direction:column">Um embaixo do outro</button><button class="bt" data-st="display:grid;grid-template-columns:repeat(2,1fr)">Grade de 2</button><button class="bt" data-st="display:grid;grid-template-columns:repeat(3,1fr)">Grade de 3</button></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">🎯 Alinhar o que tem dentro</span><button class="bt" data-st="justify-content:flex-start;align-items:flex-start">Começo</button><button class="bt" data-st="justify-content:center;align-items:center">Centro</button><button class="bt" data-st="justify-content:flex-end;align-items:flex-end">Fim</button><button class="bt" data-st="justify-content:space-between;align-items:center">Espalhar</button></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">📍 Posição</span><button class="bt" data-st="position:static;top:auto;bottom:auto;left:auto;right:auto;z-index:auto">Normal</button><button class="bt" data-st="position:sticky;top:0;z-index:10">Grudado no topo</button><button class="bt" data-st="position:fixed;bottom:0;left:0;right:0;top:auto;z-index:10">Fixo embaixo</button><button class="bt" data-st="position:fixed;top:0;left:0;right:0;bottom:auto;z-index:10">Fixo em cima</button><button class="bt" data-st="position:relative;z-index:50">Por cima dos outros</button></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">📏 Largura</span><button class="bt" data-st="width:auto;max-width:none">Automática</button><button class="bt" data-st="width:50%">Metade</button><button class="bt" data-st="width:100%;max-width:100%">Toda</button><input type="number" id="v-larg" placeholder="px" style="width:80px"><button class="bt" data-st="__larg" title="Usar a largura em px">ok</button></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">📐 Altura</span><button class="bt" data-st="height:auto;min-height:0">Automática</button><button class="bt" data-st="min-height:100vh">Tela toda</button><input type="number" id="v-alt" placeholder="px" style="width:80px"><button class="bt" data-st="__alt" title="Usar a altura em px">ok</button></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">↔ Espaço por fora</span><button class="bt" data-st="__m-">−</button><button class="bt" data-st="__m+">+</button><button class="bt" data-st="margin:0">Zerar</button></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">⋯ Espaço entre os itens</span><button class="bt" data-st="__g-">−</button><button class="bt" data-st="__g+">+</button></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">🔲 Borda</span><button class="bt" data-st="border:none">Sem</button><button class="bt" data-st="border:1px solid">Fina</button><button class="bt" data-st="border:3px solid">Grossa</button><label class="cor">cor <input type="color" id="v-borda" value="#888888"></label></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">🌫 Sombra</span><button class="bt" data-st="box-shadow:none">Sem</button><button class="bt" data-st="box-shadow:0 2px 8px rgba(0,0,0,.2)">Leve</button><button class="bt" data-st="box-shadow:0 8px 24px rgba(0,0,0,.35)">Forte</button></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">🔤 Letra</span><button class="bt" data-st="font-weight:400;font-style:normal">Normal</button><button class="bt" data-st="font-weight:700">Negrito</button><button class="bt" data-st="font-style:italic">Inclinada</button><button class="bt" data-st="font-family:system-ui,sans-serif">Do sistema</button><button class="bt" data-st="font-family:Georgia,serif">Com serifa</button><button class="bt" data-st="font-family:monospace">De código</button></div>' +
+      '<div class="ln"><span class="mut" style="min-width:100%">📝 Texto</span><button class="bt" data-st="text-align:left">⬅ Esquerda</button><button class="bt" data-st="text-align:center">Centro</button><button class="bt" data-st="text-align:right">Direita ➡</button><button class="bt" data-st="text-align:justify">Justificado</button></div>' +
+      '<div class="ln"><span class="mut">👻 Transparência</span><input type="range" id="v-opac" min="10" max="100" value="100" style="flex:1"></div>' +
+      '</details>' +
+      '<details class="mais" id="v-cod-d"><summary>📋 O código deste pedaço (ver, mudar, colar)</summary><div class="ln"><textarea id="v-cod" spellcheck="false" style="min-height:140px;font:12px/1.4 monospace"></textarea></div><div class="ln"><button class="bt f" data-a="cod">✅ Usar este código</button><button class="bt" data-a="copiar">📋 Copiar</button></div></details>' +
+      '<div class="ln"><textarea id="v-ia" placeholder="🤖 Ou diga o que mudar SÓ nesta parte (ex.: “faça este botão ficar redondo e verde, com ícone de salvar”)"></textarea></div>' +
+      '<div class="ln"><button class="bt f" data-a="ia">🤖 A IA muda só este pedaço</button><span class="mut" id="v-ia-msg">' + (TOPO && TOPO.ai && TOPO.ai.chat ? 'Manda só este pedaço (gasta pouco).' : 'A IA precisa de uma chave: no Mini SK (aba 🤖) ou no Laboratório HTML (⚙️ IA).') + '</span></div>';
+    emAbas(folha);
+  }
+  // a janelinha em ABAS: uma parte de cada vez (menos coisa na tela, mais fácil de achar)
+  let abaAtual = 'texto';
+  const ABAS = { texto: '✏️ Texto', cor: '🎨 Cor', tam: '🔠 Tamanho', lugar: '↕ Lugar e jeito', cod: '📋 Código', ia: '🤖 IA' };
+  function emAbas(folha) {
+    const cab = folha.firstElementChild;
+    const linhas = [...folha.querySelectorAll('.ln')].filter((r) => r !== cab);
+    const tem = (r, q) => !!r.querySelector(q);
+    const grupo = (r) => tem(r, '#v-texto') ? 'texto'
+      : tem(r, '#v-cod,[data-a="cod"]') ? 'cod'
+      : tem(r, '#v-ia,[data-a="ia"]') ? 'ia'
+      : tem(r, '#v-cor,#v-opac,#v-borda,[data-st^="box-shadow"]') ? 'cor'
+      : tem(r, '[data-a="l-"],[data-st^="font-"],[data-st^="text-align"],[data-st^="width"],[data-st^="height"],[data-st="min-height:100vh"],#v-larg,#v-alt') ? 'tam'
+      : 'lugar';
+    const paineis = {};
+    Object.keys(ABAS).forEach((k) => { const d = document.createElement('div'); d.className = 'painel'; d.dataset.painel = k; paineis[k] = d; });
+    linhas.forEach((r) => paineis[grupo(r)].appendChild(r));
+    folha.querySelectorAll('details.mais').forEach((d) => d.remove());
+    const usadas = Object.keys(ABAS).filter((k) => paineis[k].children.length);
+    if (!usadas.includes(abaAtual)) abaAtual = usadas[0];
+    const nav = document.createElement('div'); nav.className = 'abas';
+    nav.innerHTML = usadas.map((k) => '<button data-aba="' + k + '" class="' + (k === abaAtual ? 'on' : '') + '">' + ABAS[k] + '</button>').join('');
+    cab.after(nav);
+    let depois = nav; usadas.forEach((k) => { paineis[k].hidden = k !== abaAtual; depois.after(paineis[k]); depois = paineis[k]; });
+    if (abaAtual === 'cod') encherCodigo();
+  }
+  function encherCodigo() { const f = sel && naFonte(sel), t = $('v-cod'); if (f && t) t.value = codigoLimpo(f); }
+
+  // ── mudar (na fonte e na tela, junto) ──
+  document.addEventListener('toggle', (e) => { if (e.target && e.target.id === 'v-cod-d' && e.target.open && sel) { const f = naFonte(sel); if (f) $('v-cod').value = codigoLimpo(f); } }, true);
+  function guardarPasso() { pilha.push(fonte.documentElement.outerHTML); if (pilha.length > 60) pilha.shift(); $('b-voltar').disabled = false; }
+  function estilo(prop, valor) {
+    const f = naFonte(sel), v = noPalco(sel); if (!f) return;
+    guardarPasso();
+    f.style.setProperty(prop, valor); if (v) v.style.setProperty(prop, valor);
+    if (v) destacar(v);
+  }
+  function estiloVarios(txt) {
+    const f = naFonte(sel), v = noPalco(sel); if (!f) return;
+    guardarPasso();
+    txt.split(';').map((x) => x.trim()).filter(Boolean).forEach((par) => { const i = par.indexOf(':'); const pr = par.slice(0, i).trim(), va = par.slice(i + 1).trim(); f.style.setProperty(pr, va); if (v) v.style.setProperty(pr, va); });
+    if (v) destacar(v);
+  }
+  function codigoLimpo(el) { const c = el.cloneNode(true); c.removeAttribute('data-lv'); c.querySelectorAll('[data-lv]').forEach((x) => x.removeAttribute('data-lv')); return c.outerHTML; }
+  function trocarPorCodigo(novo) {
+    const f = naFonte(sel); if (!f) return false;
+    const tmp = fonte.createElement('template'); tmp.innerHTML = novo.trim();
+    const els = [...tmp.content.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
+    if (!els.length) return false;
+    guardarPasso();
+    tmp.content.querySelectorAll('*').forEach((el) => el.setAttribute('data-lv', String(proxId++)));
+    els.forEach((n) => { if (n.nodeType === 1 && !n.hasAttribute('data-lv')) n.setAttribute('data-lv', String(proxId++)); });
+    const primeiro = els.find((n) => n.nodeType === 1);
+    f.replaceWith(tmp.content); sel = primeiro ? primeiro.getAttribute('data-lv') : null; mostrar(); return true;
+  }
+  function tamanho(prop, fator, minimo) {
+    const v = noPalco(sel); if (!v) return;
+    const atual = parseFloat(v.ownerDocument.defaultView.getComputedStyle(v)[prop]) || minimo;
+    estilo(prop.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()), Math.max(0, Math.round(atual * fator + (fator > 1 ? 1 : -1))) + 'px');
+  }
+  async function iaPedaco(pedido) {
+    const f = naFonte(sel); if (!f) return;
+    if (!TOPO || !TOPO.ai || !TOPO.ai.chat) { $('v-ia-msg').textContent = '⚠ A IA precisa de uma chave: no Mini SK (aba 🤖) ou no Laboratório HTML (⚙️ IA).'; return; }
+    const c = f.cloneNode(true); c.removeAttribute('data-lv'); c.querySelectorAll('[data-lv]').forEach((x) => x.removeAttribute('data-lv'));
+    const pedaco = c.outerHTML;
+    if (pedaco.length > 30000) { $('v-ia-msg').textContent = '⚠ Esta parte é grande demais. Toque numa parte menor.'; return; }
+    $('v-ia-msg').textContent = '⏳ A IA está mudando este pedaço…';
+    const sys = 'Você recebe UM pedaço de HTML de uma página e um pedido. Devolva SÓ o pedaço novo, em HTML, num bloco ```html. Mantenha a mesma parte (mesma tag de fora, mesmos id e class, a não ser que o pedido diga outra coisa). Para aparência, use style="" no próprio pedaço. Não escreva explicação. Não devolva a página inteira.';
+    const r = String(await TOPO.ai.chat([{ role: 'user', content: 'PEDIDO: ' + pedido + '\n\nPEDAÇO:\n```html\n' + pedaco + '\n```' }], sys) || '');
+    const m = /```(?:html)?\s*\n([\s\S]*?)```/i.exec(r); const novo = (m ? m[1] : r).trim();
+    const tmp = fonte.createElement('template'); tmp.innerHTML = novo;
+    const els = [...tmp.content.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
+    if (!els.length || !/^</.test(novo)) { $('v-ia-msg').textContent = '⚠ A IA não devolveu um pedaço de HTML. Tente explicar de outro jeito.'; return; }
+    guardarPasso();
+    tmp.content.querySelectorAll('*').forEach((el) => el.setAttribute('data-lv', String(proxId++)));
+    els.forEach((n) => { if (n.nodeType === 1 && !n.hasAttribute('data-lv')) n.setAttribute('data-lv', String(proxId++)); });
+    const primeiro = els.find((n) => n.nodeType === 1);
+    f.replaceWith(tmp.content);
+    sel = primeiro ? primeiro.getAttribute('data-lv') : null;
+    mostrar(); msg('🤖 A IA mudou só aquele pedaço. Não gostou? ↩ Desfazer.');
+  }
+  $('folha').addEventListener('click', async (e) => {
+    const bs = e.target.closest('[data-st]');
+    if (bs && sel) {
+      const st = bs.dataset.st, v = noPalco(sel), cs = v ? v.ownerDocument.defaultView.getComputedStyle(v) : null;
+      if (st === '__larg') { const n = parseInt($('v-larg').value, 10); if (n > 0) estiloVarios('width:' + n + 'px;max-width:100%'); return; }
+      if (st === '__alt') { const n = parseInt($('v-alt').value, 10); if (n > 0) estiloVarios('height:' + n + 'px'); return; }
+      if (st === '__m-' || st === '__m+') { const at = cs ? parseFloat(cs.marginTop) || 0 : 0; estiloVarios('margin:' + Math.max(0, Math.round(st === '__m+' ? at * 1.4 + 4 : at * 0.6 - 1)) + 'px'); return; }
+      if (st === '__g-' || st === '__g+') { const at = cs ? parseFloat(cs.columnGap || cs.gap) || 0 : 0; estiloVarios('gap:' + Math.max(0, Math.round(st === '__g+' ? at * 1.4 + 4 : at * 0.6 - 1)) + 'px'); return; }
+      estiloVarios(st); msg('🔧 Mudei. Não gostou? ↩ Desfazer.'); return;
+    }
+    const ab = e.target.closest('[data-aba]');
+    if (ab) { abaAtual = ab.dataset.aba; $('folha').querySelectorAll('[data-aba]').forEach((x) => x.classList.toggle('on', x === ab)); $('folha').querySelectorAll('.painel').forEach((pn) => { pn.hidden = pn.dataset.painel !== abaAtual; }); if (abaAtual === 'cod') encherCodigo(); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'fechar') { sel = null; fecharFolha(); return; }
+    if (a === 'encolher') { const fo = $('folha'); fo.classList.toggle('baixa'); b.textContent = fo.classList.contains('baixa') ? '▴' : '▾'; return; }
+    if (a === 'cod') { if (trocarPorCodigo($('v-cod').value)) msg('📋 Código trocado. Não gostou? ↩ Desfazer.'); else msg('⚠ O código está vazio.'); return; }
+    if (a === 'copiar') { try { await navigator.clipboard.writeText($('v-cod').value); msg('📋 Copiado.'); } catch (er) { $('v-cod').select(); msg('Selecionei o código: segure e copie.'); } return; }
+    if (a === 'fora') { const base = sel ? noPalco(sel) : folhaVivo; const p = base && base.parentElement; if (p) escolher(p.tagName === 'HTML' ? p.ownerDocument.body : p); return; }
+    if (!sel) return;
+    const f = naFonte(sel), v = noPalco(sel);
+    if (a === 'texto') { const t = $('v-texto').value; guardarPasso(); f.textContent = t; if (v) v.textContent = t; msg('✏️ Texto trocado.'); }
+    if (a === 'dica') { const t = $('v-texto').value; guardarPasso(); f.setAttribute('placeholder', t); if (v) v.setAttribute('placeholder', t); msg('✏️ Dica trocada.'); }
+    if (a === 'semfundo') estilo('background', 'transparent');
+    if (a === 'l-') tamanho('fontSize', 0.9, 14);
+    if (a === 'l+') tamanho('fontSize', 1.1, 14);
+    if (a === 'e-') tamanho('padding', 0.75, 8);
+    if (a === 'e+') tamanho('padding', 1.3, 4);
+    if (a === 'canto') { const r = v ? parseFloat(v.ownerDocument.defaultView.getComputedStyle(v).borderRadius) || 0 : 0; estilo('border-radius', r >= 10 ? '0px' : '12px'); }
+    if (a === 'largura') estilo('width', '100%');
+    if (a === 'centro') { estilo('text-align', 'center'); f.style.setProperty('margin-left', 'auto'); f.style.setProperty('margin-right', 'auto'); if (v) { v.style.marginLeft = 'auto'; v.style.marginRight = 'auto'; } }
+    if (a === 'esconder') { estilo('display', 'none'); sel = null; fecharFolha(); msg('👁 Escondido. Para voltar: ↩ Desfazer.'); }
+    if (a === 'apagar') {
+      if (!apagarArmado) { apagarArmado = true; b.textContent = '🗑 Toque de novo para APAGAR'; return; }
+      guardarPasso(); f.remove(); if (v) v.remove(); sel = null; fecharFolha(); msg('🗑 Apagado. Para voltar: ↩ Desfazer.');
+    }
+    if (a === 'subir' || a === 'descer') {
+      const viz = a === 'subir' ? f.previousElementSibling : f.nextElementSibling;
+      if (!viz || /^(SCRIPT|STYLE|LINK|META)$/.test(viz.tagName)) { msg(a === 'subir' ? '⬆ Já é o primeiro aqui dentro. Use 🔲 A caixa de fora para mover a caixa toda.' : '⬇ Já é o último aqui dentro.'); return; }
+      guardarPasso();
+      if (a === 'subir') viz.before(f); else viz.after(f);
+      const vv = v && (a === 'subir' ? v.previousElementSibling : v.nextElementSibling);
+      if (v && vv) { if (a === 'subir') vv.before(v); else vv.after(v); destacar(v); } else mostrar();
+      msg(a === 'subir' ? '⬆ Subiu.' : '⬇ Desceu.'); return;
+    }
+    if (a === 'duplicar') { guardarPasso(); const c = f.cloneNode(true); c.setAttribute('data-lv', String(proxId++)); c.querySelectorAll('[data-lv]').forEach((x) => x.setAttribute('data-lv', String(proxId++))); f.after(c); mostrar(); msg('⧉ Duplicado.'); }
+    if (a === 'ia') { const p = $('v-ia').value.trim(); if (!p) { $('v-ia-msg').textContent = '⚠ Escreva (ou fale) o que mudar.'; return; } b.disabled = true; try { await iaPedaco(p); } catch (er) { $('v-ia-msg') && ($('v-ia-msg').textContent = '⚠ ' + er.message); } finally { b.disabled = false; } }
+  });
+  $('folha').addEventListener('input', (e) => {
+    if (!sel) return;
+    if (e.target.id === 'v-cor') estiloSemPasso('color', e.target.value);
+    if (e.target.id === 'v-fundo') estiloSemPasso('background', e.target.value);
+    if (e.target.id === 'v-borda') estiloSemPasso('border-color', e.target.value);
+    if (e.target.id === 'v-opac') estiloSemPasso('opacity', String(e.target.value / 100));
+  });
+  $('folha').addEventListener('change', (e) => { if (sel && /^v-(cor|fundo|borda|opac)$/.test(e.target.id)) { corPasso = ''; msg('🎨 Mudei. Não gostou? ↩ Desfazer.'); } });
+  // cor: um passo de desfazer por escolha (não um por arrasto)
+  let corPasso = '';
+  function estiloSemPasso(prop, valor) { const f = naFonte(sel), v = noPalco(sel); if (!f) return; if (corPasso !== sel + prop) { guardarPasso(); corPasso = sel + prop; } f.style.setProperty(prop, valor); if (v) v.style.setProperty(prop, valor); }
+
+  // ── o app inteiro ──
+  function estiloGeral(id, css, semPasso) {
+    if (!semPasso) guardarPasso();
+    let s = fonte.getElementById(id); if (!s) { s = fonte.createElement('style'); s.id = id; s.setAttribute('data-lv', String(proxId++)); fonte.head.appendChild(s); }
+    s.textContent = css; mostrar();
+  }
+  (function () { const H = document.documentElement; let t = ''; try { t = localStorage.getItem('lv-tema') || ''; } catch (e) {} if (t) H.dataset.tema = t;
+    $('b-tema').onclick = () => { const escuro = H.dataset.tema ? H.dataset.tema === 'escuro' : matchMedia('(prefers-color-scheme: dark)').matches; H.dataset.tema = escuro ? 'claro' : 'escuro'; try { localStorage.setItem('lv-tema', H.dataset.tema); } catch (e) {} msg(escuro ? '☀️ Claro' : '🌙 Escuro'); }; })();
+  $('b-ajustes').onclick = () => { if (!fonte) return msg('Abra um HTML primeiro.'); $('ajustes').hidden = false; };
+  $('aj-x').onclick = () => { $('ajustes').hidden = true; };
+  $('ajustes').onclick = (e) => { if (e.target.id === 'ajustes') $('ajustes').hidden = true; };
+  $('aj-firme').onclick = () => {
+    guardarPasso(); // um passo só para tudo (desfazer volta o zoom e o chiclete juntos)
+    let vp = fonte.querySelector('meta[name="viewport"]'); if (!vp) { vp = fonte.createElement('meta'); vp.setAttribute('name', 'viewport'); vp.setAttribute('data-lv', String(proxId++)); fonte.head.prepend(vp); }
+    vp.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+    estiloGeral('tela-firme', 'html,body{max-width:100%;overflow-x:hidden;touch-action:pan-x pan-y}html,body,*{overscroll-behavior:none}', true);
+    $('ajustes').hidden = true; msg('🧷 Tela firme: sem chiclete, sem zoom e sem escorregar para o lado. Salve para valer.');
+  };
+  let escala = 100;
+  const letraGeral = (d) => { const s = fonte.getElementById('lv-letra'); const m = s && /font-size:(\d+)%/.exec(s.textContent); escala = (m ? +m[1] : 100) + d; estiloGeral('lv-letra', 'html{font-size:' + escala + '%}'); msg('🔠 Letra do app: ' + escala + '%'); };
+  $('aj-l-').onclick = () => letraGeral(-10);
+  $('aj-l+').onclick = () => letraGeral(10);
+  $('aj-fundo').onchange = (e) => { estiloGeral('lv-fundo', 'html,body{background:' + e.target.value + '!important}'); };
+  $('aj-letra').onchange = (e) => { estiloGeral('lv-cor', 'body{color:' + e.target.value + '!important}'); };
+
+  // ── topo: abrir, modo, desfazer, salvar ──
+  $('b-modo').onclick = () => { tocar = !tocar; $('b-modo').className = 'bt' + (tocar ? ' on' : ''); $('b-modo').textContent = tocar ? '🎯 Tocar' : '▶ Usar'; if (!tocar) { fecharFolha(); msg('▶ O app funciona normal. Para mudar algo, toque em ▶ Usar de novo (vira 🎯 Tocar).'); } else msg('🎯 Toque em cima do que quer mudar.'); };
+  $('b-voltar').onclick = () => {
+    const h = pilha.pop(); if (!h) return;
+    fonte = new DOMParser().parseFromString(doctype + h, 'text/html'); if (!fonte.documentElement.hasAttribute('data-lv')) marcar(fonte);
+    $('b-voltar').disabled = !pilha.length; corPasso = ''; mostrar(); msg('↩ Desfeito.');
+  };
+  $('b-salvar').onclick = () => {
+    if (!fonte) return;
+    const t = textoLimpo();
+    if (TOPO && caminho) {
+      try { if (TOPO.checkpoints && TOPO.checkpoints.auto) TOPO.checkpoints.auto('Antes do 🎯 Tocar e mudar'); } catch (e) {}
+      TOPO.fs.write(caminho, t); try { TOPO.toast('💾 Salvo: ' + caminho, 'ok'); } catch (e) {}
+      msg('💾 Salvo no projeto: ' + caminho + ' (antes, o Mini SK tirou uma 📸 foto para voltar).');
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/html' })); a.download = (caminho || 'pagina').split('/').pop().replace(/\.html?$/i, '') + '-mudado.html'; document.body.appendChild(a); a.click(); a.remove();
+      msg('⬇ Baixado: ' + a.download);
+    }
+  };
+  $('b-abrir').onclick = () => $('f-arq').click();
+  $('f-arq').onchange = async () => { const f = $('f-arq').files[0]; if (!f) return; carregar(await f.text(), f.name); $('f-arq').value = ''; };
+  if (TOPO) listaDoProjeto(false);
+  function listaDoProjeto(manter) {
+    if (!TOPO) return;
+    const lista = (TOPO.fs.project ? TOPO.fs.list() : []).filter((p) => /\.html?$/i.test(p) && !/^(\.sk|node_modules|android|dist)\//.test(p));
+    const s = $('s-arq');
+    if (!lista.length) { s.hidden = true; msg('Este projeto não tem HTML. Use 📂 para abrir um do aparelho.'); return; }
+    s.hidden = false;
+    s.innerHTML = '<option value="">📄 escolha o HTML…</option>' + lista.map((p) => '<option>' + esc(p) + '</option>').join('');
+    s.onchange = () => { if (s.value) carregar(TOPO.fs.read(s.value) || '', s.value); };
+    const ini = manter && lista.includes(caminho) ? caminho : (lista.find((p) => /(^|\/)index\.html?$/i.test(p)) || lista[0]);
+    s.value = ini; carregar(TOPO.fs.read(ini) || '', ini);
+  }
+  window.addEventListener('message', (e) => { if (e.data === 'lv-recarregar') listaDoProjeto(true); });
+  window.__lv = { carregar, textoLimpo: () => fonte && textoLimpo(), escolherPorSeletor: (q) => { const d = palco(); const el = d && d.querySelector(q); if (el) escolher(el); return !!el; } };
+})();
+</script>
+</body>
+</html>

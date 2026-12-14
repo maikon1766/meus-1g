@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔧 Juntador Pro</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Arial, sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+  min-height: 100vh;
+  padding: 16px;
+}
+h1 { text-align: center; color: #00d4ff; margin-bottom: 4px; font-size: 1.4em; }
+.sub { text-align: center; color: #aaa; font-size: 0.85em; margin-bottom: 16px; }
+.card {
+  background: #16213e;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid #0f3460;
+}
+.card h2 { color: #00d4ff; font-size: 1em; margin-bottom: 12px; }
+#dropZone {
+  border: 2px dashed #00d4ff;
+  border-radius: 10px;
+  padding: 28px;
+  text-align: center;
+  cursor: pointer;
+  background: #0d1b2a;
+  transition: background 0.3s;
+}
+#dropZone:hover, #dropZone.dragover { background: #1a3a5c; }
+#dropZone .icon { font-size: 2.5em; }
+#dropZone p { color: #aaa; font-size: 0.88em; margin-top: 6px; }
+#fileInput { display: none; }
+button {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.88em;
+  font-weight: bold;
+  transition: opacity 0.2s;
+}
+button:hover { opacity: 0.85; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-blue   { background: #00d4ff; color: #000; }
+.btn-green  { background: #00c853; color: #000; }
+.btn-red    { background: #f44336; color: #fff; }
+.btn-orange { background: #ff9800; color: #000; }
+.btn-gray   { background: #2b3a5c; color: #eee; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.separador { border: none; border-top: 1px solid #0f3460; margin: 12px 0; }
+.dica {
+  background: #0f3460;
+  border-left: 3px solid #ff9800;
+  padding: 10px 14px;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.82em;
+  color: #aaa;
+  margin-bottom: 10px;
+}
+.dica strong { color: #ff9800; }
+.contador { font-size: 0.82em; color: #aaa; margin: 8px 0; }
+.contador span { color: #00c853; font-weight: bold; }
+
+/* LISTA DE ARQUIVOS */
+.arquivo-item {
+  background: #0d1b2a;
+  border: 1px solid #0f3460;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 0.2s;
+}
+.arquivo-item:hover { border-color: #00d4ff; }
+.arquivo-item.selecionado { border-color: #00c853; background: #0a2a1a; }
+.arquivo-item.principal { border-color: #ff9800; background: #1a1200; }
+.arquivo-ordem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.btn-ord {
+  background: #1e2b48;
+  color: #eee;
+  border: 1px solid #2b3a5c;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 0.8em;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.btn-ord:hover { background: #2b3a5c; }
+.arquivo-check {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: #00c853;
+  cursor: pointer;
+}
+.arquivo-info { flex: 1; min-width: 0; }
+.arquivo-nome {
+  font-size: 0.9em;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arquivo-nome.html-cor { color: #64b5f6; }
+.arquivo-nome.css-cor  { color: #69f0ae; }
+.arquivo-nome.js-cor   { color: #ffb74d; }
+.arquivo-nome.outro-cor{ color: #aaa; }
+.arquivo-meta { font-size: 0.74em; color: #888; margin-top: 2px; }
+.arquivo-acoes { display: flex; gap: 5px; flex-shrink: 0; flex-wrap: wrap; }
+.arquivo-acoes button { padding: 4px 9px; font-size: 0.74em; }
+.badge {
+  display: inline-block;
+  background: #0f3460;
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-size: 0.7em;
+  color: #00d4ff;
+  margin-left: 4px;
+}
+.badge.principal-badge { background: #2a1a00; color: #ff9800; }
+
+/* PREVIEW */
+.preview-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tab {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: #0f3460;
+  color: #aaa;
+  cursor: pointer;
+  font-size: 0.82em;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+}
+.tab:hover { background: #1a3a5c; }
+.tab.ativa { background: #00d4ff; color: #000; border-color: #00d4ff; }
+#previewCodigo {
+  width: 100%;
+  min-height: 200px;
+  background: #0d1b2a;
+  color: #eee;
+  border: 1px solid #0f3460;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 0.78em;
+  font-family: monospace;
+  resize: vertical;
+}
+#previewFrame, #resultFrame {
+  width: 100%;
+  height: 420px;
+  border: 1px solid #0f3460;
+  border-radius: 8px;
+  background: white;
+  display: none;
+}
+#resultCodigo {
+  width: 100%;
+  min-height: 180px;
+  background: #0d1b2a;
+  color: #eee;
+  border: 1px solid #0f3460;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 0.78em;
+  font-family: monospace;
+  resize: vertical;
+}
+.stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+select {
+  background: #0d1b2a;
+  color: #eee;
+  border: 1px solid #0f3460;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.85em;
+  width: 100%;
+  margin-top: 8px;
+  cursor: pointer;
+}
+select:focus { outline: none; border-color: #00d4ff; }
+</style>
+</head>
+<body>
+
+<h1>🔧 Juntador Pro</h1>
+<p class="sub">Importa ZIP ou arquivos soltos — ordena, seleciona e junta num HTML único</p>
+
+<!-- UPLOAD -->
+<div class="card">
+  <h2>📦 1. Importe os arquivos</h2>
+  <div id="dropZone" onclick="document.getElementById('fileInput').click()">
+    <div class="icon">📂</div>
+    <p>Clique aqui ou arraste arquivos</p>
+    <p style="font-size:0.75em; margin-top:4px;">Aceita: .zip · .html · .htm · .css · .js · .json · vários de uma vez</p>
+  </div>
+  <input type="file" id="fileInput" accept=".zip,.html,.htm,.css,.js,.json,.txt" multiple>
+
+  <div id="seletorPrincipal" style="display:none; margin-top:12px;">
+    <hr class="separador">
+    <label style="font-size:0.85em; color:#aaa;">
+      📌 Selecione o HTML principal:
+    </label>
+    <select id="selectPrincipal" onchange="mudarPrincipal()"></select>
+  </div>
+</div>
+
+<!-- LISTA DE ARQUIVOS -->
+<div class="card" id="arquivosArea" style="display:none;">
+  <h2>📁 2. Organize e selecione as partes</h2>
+  <div class="dica">
+    <strong>💡 Como usar:</strong> Use ▲ ▼ para mudar a ordem. Marque ✓ os que quer incluir. Clique em 👁️ para ver o código ou preview. O principal não pode ser desmarcado.
+  </div>
+  <div class="contador">
+    Selecionados: <span id="contSel">0</span> de <span id="contTot">0</span>
+  </div>
+  <div id="listaArquivos"></div>
+  <div class="btns">
+    <button class="btn-blue" onclick="selecionarTodos()">☑️ Todos</button>
+    <button class="btn-orange" onclick="desmarcarTodos()">⬜ Desmarcar</button>
+    <button class="btn-gray" onclick="adicionarMais()">➕ Adicionar mais</button>
+  </div>
+</div>
+
+<!-- PREVIEW -->
+<div class="card" id="previewArea" style="display:none;">
+  <h2 id="previewTitulo">👁️ Preview</h2>
+  <div class="preview-tabs">
+    <div class="tab ativa" id="tabCod" onclick="mudarTab('codigo')">📝 Código</div>
+    <div class="tab" id="tabVis" onclick="mudarTab('visual')">🖥️ Visual</div>
+  </div>
+  <textarea id="previewCodigo" readonly></textarea>
+  <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+</div>
+
+<!-- JUNTAR -->
+<div class="card" id="juntarArea" style="display:none;">
+  <h2>🚀 3. Juntar e baixar</h2>
+  <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+    <label style="display:flex;align-items:center;gap:6px;font-size:0.85em;color:#aaa;cursor:pointer;">
+      <input type="checkbox" id="optComentarios" checked style="accent-color:#00d4ff;width:16px;height:16px;">
+      Adicionar comentários de separação
+    </label>
+  </div>
+  <div class="btns">
+    <button class="btn-blue" onclick="juntar()">⚡ Juntar Selecionados</button>
+    <button class="btn-red" onclick="limparTudo()">🗑️ Limpar tudo</button>
+  </div>
+</div>
+
+<!-- RESULTADO -->
+<div class="card" id="resultArea" style="display:none;">
+  <h2>✅ 4. Resultado — HTML Unificado</h2>
+  <div class="stats" id="statsResult"></div>
+  <div class="preview-tabs">
+    <div class="tab ativa" id="tabResCod" onclick="mudarTabResult('codigo')">📝 Código</div>
+    <div class="tab" id="tabResVis" onclick="mudarTabResult('visual')">🖥️ Preview Final</div>
+  </div>
+  <textarea id="resultCodigo" readonly></textarea>
+  <iframe id="resultFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+  <div class="btns" style="margin-top:10px;">
+    <button class="btn-green" onclick="baixarFinal()">⬇️ Baixar HTML Unificado</button>
+    <button class="btn-blue" onclick="copiarFinal()">📋 Copiar Código</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+// ===== ESTADO =====
+let arquivos = []; // [{nome, caminho, ext, conteudo, selecionado}]
+let principal = '';
+let arquivoAtivo = null;
+let tabAtiva = 'codigo';
+let htmlFinal = '';
+
+// ===== UPLOAD =====
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) processarEntrada(e.dataTransfer.files);
+});
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files.length) processarEntrada(e.target.files);
+  e.target.value = '';
+});
+
+function adicionarMais() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.zip,.html,.htm,.css,.js,.json,.txt';
+  inp.multiple = true;
+  inp.onchange = e => { if (e.target.files.length) processarEntrada(e.target.files, true); };
+  inp.click();
+}
+
+async function processarEntrada(fileList, adicionar) {
+  if (!adicionar) arquivos = [];
+  const lista = Array.from(fileList);
+  for (const file of lista) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (ext === 'zip') {
+      await lerZip(file);
+    } else if (['html','htm','css','js','json','txt'].includes(ext)) {
+      const conteudo = await lerTexto(file);
+      adicionarArquivo(file.name, file.name, ext, conteudo);
+    }
+  }
+  definirPrincipal();
+  renderArquivos();
+}
+
+async function lerZip(file) {
+  try {
+    const zip = await JSZip.loadAsync(file);
+    for (const [caminho, entrada] of Object.entries(zip.files)) {
+      if (entrada.dir) continue;
+      const nome = caminho.split('/').pop();
+      const ext = nome.split('.').pop().toLowerCase();
+      if (['html','htm','css','js','json','txt'].includes(ext)) {
+        try {
+          const conteudo = await entrada.async('text');
+          adicionarArquivo(nome, caminho, ext, conteudo);
+        } catch(e) {}
+      }
+    }
+  } catch(e) { alert('Erro ao ler ZIP: ' + e.message); }
+}
+
+function adicionarArquivo(nome, caminho, ext, conteudo) {
+  // Evitar duplicatas pelo caminho
+  if (arquivos.find(a => a.caminho === caminho)) return;
+  arquivos.push({
+    nome, caminho, ext, conteudo,
+    selecionado: true,
+    linhas: conteudo.split('\n').length,
+    tamanho: new Blob([conteudo]).size
+  });
+}
+
+function definirPrincipal() {
+  // Prioridade: index.html > qualquer html > primeiro arquivo
+  const htmls = arquivos.filter(a => a.ext === 'html' || a.ext === 'htm');
+  const idx = htmls.find(a => a.nome.toLowerCase().includes('index'));
+  principal = idx ? idx.caminho : (htmls[0] ? htmls[0].caminho : (arquivos[0] ? arquivos[0].caminho : ''));
+
+  // Preencher seletor
+  const sel = document.getElementById('selectPrincipal');
+  sel.innerHTML = '';
+  htmls.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a.caminho;
+    opt.textContent = a.nome + (a.caminho !== a.nome ? ' (' + a.caminho + ')' : '');
+    if (a.caminho === principal) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  document.getElementById('seletorPrincipal').style.display = htmls.length > 1 ? 'block' : 'none';
+}
+
+function mudarPrincipal() {
+  principal = document.getElementById('selectPrincipal').value;
+  renderArquivos();
+}
+
+// ===== RENDER LISTA =====
+function renderArquivos() {
+  const lista = document.getElementById('listaArquivos');
+  document.getElementById('contTot').textContent = arquivos.length;
+  document.getElementById('contSel').textContent = arquivos.filter(a => a.selecionado).length;
+
+  lista.innerHTML = arquivos.map((a, i) => {
+    const isPrinc = a.caminho === principal;
+    const cor = a.ext === 'html' || a.ext === 'htm' ? 'html-cor' :
+                a.ext === 'css' ? 'css-cor' :
+                a.ext === 'js'  ? 'js-cor'  : 'outro-cor';
+    const icone = a.ext === 'html' || a.ext === 'htm' ? '🌐' :
+                  a.ext === 'css' ? '🎨' :
+                  a.ext === 'js'  ? '⚡' :
+                  a.ext === 'json'? '📋' : '📄';
+    return `
+    <div class="arquivo-item ${isPrinc ? 'principal' : a.selecionado ? 'selecionado' : ''}" id="item-${i}">
+      <div class="arquivo-ordem">
+        <button class="btn-ord" onclick="moverCima(${i})" ${i===0?'disabled':''}>▲</button>
+        <button class="btn-ord" onclick="moverBaixo(${i})" ${i===arquivos.length-1?'disabled':''}>▼</button>
+      </div>
+      <input type="checkbox" class="arquivo-check"
+        ${a.selecionado ? 'checked' : ''}
+        ${isPrinc ? 'disabled title="Principal não pode ser removido"' : ''}
+        onchange="toggleSel(${i}, this.checked)">
+      <div class="arquivo-info">
+        <div class="arquivo-nome ${cor}">
+          ${icone} ${a.nome}
+          ${isPrinc ? '<span class="badge principal-badge">⭐ PRINCIPAL</span>' : ''}
+        </div>
+        <div class="arquivo-meta">${a.ext.toUpperCase()} · ${a.linhas} linhas · ${formatBytes(a.tamanho)}</div>
+      </div>
+      <div class="arquivo-acoes">
+        <button class="btn-blue" onclick="verArquivo(${i},'codigo')">📝</button>
+        <button class="btn-gray" onclick="verArquivo(${i},'visual')">🖥️</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('arquivosArea').style.display = 'block';
+  document.getElementById('juntarArea').style.display = 'block';
+
+  if (principal && !arquivoAtivo) {
+    const idx = arquivos.findIndex(a => a.caminho === principal);
+    if (idx >= 0) verArquivo(idx, 'codigo');
+  }
+}
+
+function moverCima(i) {
+  if (i === 0) return;
+  [arquivos[i-1], arquivos[i]] = [arquivos[i], arquivos[i-1]];
+  renderArquivos();
+}
+
+function moverBaixo(i) {
+  if (i >= arquivos.length - 1) return;
+  [arquivos[i], arquivos[i+1]] = [arquivos[i+1], arquivos[i]];
+  renderArquivos();
+}
+
+function toggleSel(i, val) {
+  if (arquivos[i].caminho === principal) return;
+  arquivos[i].selecionado = val;
+  renderArquivos();
+  if (arquivoAtivo !== null) verArquivo(arquivoAtivo, tabAtiva);
+}
+
+function selecionarTodos() {
+  arquivos.forEach(a => a.selecionado = true);
+  renderArquivos();
+}
+
+function desmarcarTodos() {
+  arquivos.forEach(a => { if (a.caminho !== principal) a.selecionado = false; });
+  renderArquivos();
+}
+
+// ===== PREVIEW =====
+function verArquivo(i, tab) {
+  arquivoAtivo = i;
+  const a = arquivos[i];
+  document.getElementById('previewTitulo').textContent = '👁️ ' + a.nome;
+  document.getElementById('previewCodigo').value = a.conteudo;
+  document.getElementById('previewArea').style.display = 'block';
+  mudarTab(tab);
+  document.getElementById('previewArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function mudarTab(tab) {
+  tabAtiva = tab;
+  document.getElementById('tabCod').className = 'tab' + (tab === 'codigo' ? ' ativa' : '');
+  document.getElementById('tabVis').className = 'tab' + (tab === 'visual' ? ' ativa' : '');
+  const cod = document.getElementById('previewCodigo');
+  const frm = document.getElementById('previewFrame');
+  if (tab === 'codigo') {
+    cod.style.display = 'block';
+    frm.style.display = 'none';
+  } else {
+    cod.style.display = 'none';
+    frm.style.display = 'block';
+    if (arquivoAtivo !== null) renderVisual(arquivos[arquivoAtivo], frm);
+  }
+}
+
+function renderVisual(a, frame) {
+  let html = '';
+  if (a.ext === 'html' || a.ext === 'htm') {
+    html = a.conteudo;
+  } else if (a.ext === 'css') {
+    html = `<!DOCTYPE html><html><head><style>${a.conteudo}</style></head>
+    <body style="background:#1a1a2e;color:#eee;padding:20px;font-family:Arial">
+    <h2 style="color:#00d4ff">🎨 ${a.nome}</h2>
+    <p>Arquivo de estilos — veja o código na aba 📝</p>
+    <div style="margin-top:16px"><button>Botão exemplo</button>
+    <p style="margin-top:8px">Parágrafo exemplo</p></div></body></html>`;
+  } else if (a.ext === 'js') {
+    html = `<!DOCTYPE html><html><body style="background:#1a1a2e;color:#eee;padding:20px;font-family:monospace">
+    <h2 style="color:#00d4ff;font-family:Arial">⚡ ${a.nome}</h2>
+    <pre style="background:#0d1b2a;padding:14px;border-radius:8px;overflow:auto;font-size:0.78em;color:#69f0ae;max-height:320px">${escHtml(a.conteudo.substring(0,3000))}${a.conteudo.length>3000?'\n\n...(truncado)':''}</pre>
+    </body></html>`;
+  } else {
+    html = `<!DOCTYPE html><html><body style="background:#1a1a2e;color:#eee;padding:20px;font-family:monospace">
+    <pre style="font-size:0.8em">${escHtml(a.conteudo.substring(0,2000))}</pre></body></html>`;
+  }
+  frame.srcdoc = html;
+}
+
+// ===== JUNTAR =====
+function juntar() {
+  const sels = arquivos.filter(a => a.selecionado);
+  if (!sels.length) { alert('Selecione ao menos um arquivo!'); return; }
+  const princ = arquivos.find(a => a.caminho === principal);
+  if (!princ) { alert('Defina o arquivo HTML principal!'); return; }
+
+  const optCom = document.getElementById('optComentarios').checked;
+  let resultado = princ.conteudo;
+
+  const css = sels.filter(a => (a.ext === 'css') && a.caminho !== principal);
+  const js  = sels.filter(a => (a.ext === 'js')  && a.caminho !== principal);
+  const outros = sels.filter(a => !['html','htm','css','js'].includes(a.ext) && a.caminho !== principal);
+
+  // Embutir CSS
+  for (const a of css) {
+    const regLink = new RegExp(`<link[^>]*href=["'][^"']*${escReg(a.nome)}["'][^>]*>`, 'gi');
+    const bloco = (optCom ? `\n<!-- ===== CSS: ${a.nome} ===== -->\n` : '') + `<style>\n${a.conteudo}\n</style>`;
+    if (regLink.test(resultado)) {
+      resultado = resultado.replace(regLink, bloco);
+    } else {
+      resultado = resultado.includes('</head>')
+        ? resultado.replace('</head>', bloco + '\n</head>')
+        : bloco + resultado;
+    }
+  }
+
+  // Embutir JS
+  for (const a of js) {
+    const regSrc = new RegExp(`<script[^>]*src=["'][^"']*${escReg(a.nome)}["'][^>]*>\\s*<\\/script>`, 'gi');
+    const bloco = (optCom ? `\n<!-- ===== JS: ${a.nome} ===== -->\n` : '') + `<script>\n${a.conteudo}\n<\/script>`;
+    if (regSrc.test(resultado)) {
+      resultado = resultado.replace(regSrc, bloco);
+    } else {
+      resultado = resultado.includes('</body>')
+        ? resultado.replace('</body>', bloco + '\n</body>')
+        : resultado + bloco;
+    }
+  }
+
+  htmlFinal = resultado;
+  const linhas = resultado.split('\n').length;
+  const tam = new Blob([resultado]).size;
+
+  document.getElementById('statsResult').innerHTML = `
+    <span class="badge">${sels.length} arquivos</span>
+    <span class="badge">${linhas.toLocaleString()} linhas</span>
+    <span class="badge">${formatBytes(tam)}</span>`;
+  document.getElementById('resultCodigo').value = resultado;
+  document.getElementById('resultArea').style.display = 'block';
+  mudarTabResult('codigo');
+  document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ===== RESULTADO =====
+function mudarTabResult(tab) {
+  document.getElementById('tabResCod').className = 'tab' + (tab === 'codigo' ? ' ativa' : '');
+  document.getElementById('tabResVis').className = 'tab' + (tab === 'visual' ? ' ativa' : '');
+  const cod = document.getElementById('resultCodigo');
+  const frm = document.getElementById('resultFrame');
+  if (tab === 'codigo') {
+    cod.style.display = 'block';
+    frm.style.display = 'none';
+  } else {
+    cod.style.display = 'none';
+    frm.style.display = 'block';
+    frm.srcdoc = htmlFinal;
+  }
+}
+
+function baixarFinal() {
+  if (!htmlFinal) return;
+  const blob = new Blob([htmlFinal], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'projeto_unificado.html';
+  a.click();
+}
+
+function copiarFinal() {
+  navigator.clipboard.writeText(htmlFinal)
+    .then(() => alert('✅ Código copiado!'))
+    .catch(() => {
+      document.getElementById('resultCodigo').select();
+      document.execCommand('copy');
+      alert('✅ Código copiado!');
+    });
+}
+
+function limparTudo() {
+  arquivos = []; principal = ''; arquivoAtivo = null; htmlFinal = '';
+  document.getElementById('seletorPrincipal').style.display = 'none';
+  document.getElementById('arquivosArea').style.display = 'none';
+  document.getElementById('previewArea').style.display = 'none';
+  document.getElementById('juntarArea').style.display = 'none';
+  document.getElementById('resultArea').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+  tabAtiva = 'codigo';
+}
+
+// ===== UTILS =====
+function lerTexto(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result);
+    r.onerror = rej;
+    r.readAsText(file, 'UTF-8');
+  });
+}
+function formatBytes(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escReg(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+}
+</script>
+</body>
+</html>

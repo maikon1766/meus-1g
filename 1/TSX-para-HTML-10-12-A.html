@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSX para HTML</title>
+<style>
+html,body{overscroll-behavior:none}
+:root{--bg:#f4f6f9;--cx:#fff;--tx:#1d2330;--mu:#5b6475;--li:#d6dbe3;--az:#2563eb;--vd:#15803d;--vm:#b91c1c;--am:#a16207}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--cx:#18202b;--tx:#e6edf3;--mu:#9aa6b6;--li:#2b3644;--az:#3b82f6;--vd:#4ade80;--vm:#f87171;--am:#facc15}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:780px;margin:0 auto;padding:14px 16px 48px}
+h1{font-size:21px;margin:4px 0}h2{font-size:17px;margin:0 0 8px}
+.mu{color:var(--mu);font-size:14px}
+.cx{background:var(--cx);border:1px solid var(--li);border-radius:12px;padding:12px;margin:12px 0;min-width:0}
+.bt{display:block;width:100%;padding:12px;margin:7px 0;border:0;border-radius:10px;background:var(--az);color:#fff;font-size:16px;font-weight:600}
+.bt.b2{background:transparent;color:var(--tx);border:1px solid var(--li);font-weight:500}
+.bt:disabled{opacity:.45}
+.lin{display:flex;gap:8px;flex-wrap:wrap}.lin>.bt{flex:1 1 150px}
+select{width:100%;padding:9px;border:1px solid var(--li);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px}
+.it{border-top:1px solid var(--li);padding:6px 0;font-size:13px;overflow-wrap:anywhere}.it:first-child{border-top:0}
+.vd{color:var(--vd)}.vm{color:var(--vm)}.am{color:var(--am)}
+code{font-size:12px;background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+ul{padding-left:20px}li{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>⚛️ TSX → HTML (teste)</h1>
+<p class="mu">Ponha arquivos <b>.tsx / .ts / .jsx</b> da Replit (um só, alguns, ou o <b>.zip</b> do projeto). Ele converte e abre para você <b>ver como fica</b> no navegador.</p>
+
+<div class="cx">
+  <input type="file" id="ent" multiple hidden>
+  <button class="bt" id="escolher">📂 Escolher arquivos ou o .zip</button>
+  <p class="mu" id="entSt"></p>
+</div>
+
+<div class="cx" id="cxConv" hidden>
+  <h2>Qual tela abrir primeiro?</h2>
+  <select id="entrada"></select>
+  <p class="mu">Se for o projeto inteiro, deixe o <code>main.tsx</code>. Se for uma tela solta, escolha ela.</p>
+  <button class="bt" id="converter">⚙️ Converter</button>
+  <div id="rel"></div>
+</div>
+
+<div class="cx" id="cxSai" hidden>
+  <div class="lin"><button class="bt" id="ver">▶ Ver como fica</button><button class="bt b2" id="baixar">⬇ Baixar o .html</button></div>
+  <p class="mu">A página precisa de internet: ela busca o React e os pacotes da tela. Se algo der erro, aparece uma faixa vermelha em cima dizendo qual.</p>
+</div>
+
+<details class="cx"><summary><b>O que funciona e o que não</b></summary>
+<ul class="mu">
+<li>✅ As telas, botões, formulários, listas, cores (Tailwind) e os pacotes comuns (ícones, botões prontos, rotas).</li>
+<li>❌ O que vinha do <b>servidor</b> da Replit (<code>/api/…</code>, banco, login): na página isso responde "sem servidor" e a tela aparece vazia nessa parte. A faixa mostra quais chamadas tentou fazer.</li>
+<li>⚠️ Rotas: a página abre na tela inicial ("/"). Para ver outra, use a caixinha de endereço que aparece embaixo.</li>
+<li>Nada sai do aparelho; só o React, o Tailwind e o conversor vêm da internet.</li>
+</ul></details>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (i) => document.getElementById(i);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const BABEL = 'https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js';
+  const REACT = '18.3.1';
+  const CODIGO = /\.(tsx|ts|jsx|js|mjs)$/i, BIN = /\.(png|jpe?g|gif|webp|ico|svg|woff2?|ttf|mp3|mp4)$/i;
+  let F = {}; // caminho -> {texto|bin}
+  let saida = '';
+
+  // ---------- entrada ----------
+  $('escolher').onclick = () => $('ent').click();
+  $('ent').onchange = async (e) => {
+    const fs = [...e.target.files]; F = {};
+    try {
+      for (const f of fs) {
+        if (/\.zip$/i.test(f.name)) {
+          if (!window.JSZip) throw new Error('Para abrir .zip precisa de internet.');
+          const z = await JSZip.loadAsync(f);
+          for (const k of Object.keys(z.files)) {
+            const a = z.files[k]; if (a.dir || /(^|\/)(node_modules|\.git|dist|build|server|\.cache)\//.test(k)) continue;
+            if (CODIGO.test(k) || /\.(css|json)$/i.test(k)) F[k] = { texto: await a.async('string') };
+            else if (BIN.test(k)) F[k] = { bin: await a.async('uint8array') };
+          }
+        } else if (BIN.test(f.name)) F[f.name] = { bin: new Uint8Array(await f.arrayBuffer()) };
+        else F[f.name] = { texto: await f.text() };
+      }
+      // tira a pasta-raiz comum
+      const ks = Object.keys(F); const r0 = ks.length > 1 && ks.every((k) => k.includes('/') && k.split('/')[0] === ks[0].split('/')[0]) ? ks[0].split('/')[0] + '/' : '';
+      if (r0) { const N = {}; ks.forEach((k) => (N[k.slice(r0.length)] = F[k])); F = N; }
+      const cods = Object.keys(F).filter((k) => /\.(tsx|jsx)$/i.test(k) || /\.(ts|js)$/i.test(k));
+      $('entSt').innerHTML = '<span class="vd">✅ ' + Object.keys(F).length + ' arquivo(s), ' + cods.length + ' de código.</span>';
+      const pref = ['client/src/main.tsx', 'src/main.tsx', 'main.tsx', 'client/src/index.tsx', 'src/index.tsx', 'index.tsx', 'src/main.jsx', 'main.jsx'];
+      const ent = pref.find((p) => F[p]) || cods.find((k) => /\.(tsx|jsx)$/i.test(k)) || cods[0];
+      $('entrada').innerHTML = cods.filter((k) => !/\.d\.ts$/.test(k)).map((k) => '<option' + (k === ent ? ' selected' : '') + '>' + esc(k) + '</option>').join('');
+      $('cxConv').hidden = !cods.length; $('cxSai').hidden = true; $('rel').innerHTML = '';
+    } catch (x) { $('entSt').innerHTML = '<span class="vm">❌ ' + esc(x.message) + '</span>'; }
+    e.target.value = '';
+  };
+
+  // ---------- caminhos ----------
+  function norm(p) { const o = []; for (const s of p.split('/')) { if (s === '..') o.pop(); else if (s && s !== '.') o.push(s); } return o.join('/'); }
+  const EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '/index.tsx', '/index.ts', '/index.jsx', '/index.js'];
+  function achar(base) { for (const e of EXTS) if (F[base + e] && (F[base + e].texto != null || F[base + e].bin)) return base + e; return null; }
+  function resolver(de, esp) {
+    if (esp.startsWith('.')) { const d = de.split('/'); d.pop(); return achar(norm(d.concat(esp).join('/'))); }
+    if (esp.startsWith('@/') || esp.startsWith('~/')) { for (const b of ['client/src/', 'src/', 'app/', '']) { const r = achar(norm(b + esp.slice(2))); if (r) return r; } return null; }
+    if (esp.startsWith('@shared/')) return achar(norm('shared/' + esp.slice(8)));
+    if (esp.startsWith('@assets/')) return achar(norm('attached_assets/' + esp.slice(8))) || achar(norm('client/src/assets/' + esp.slice(8)));
+    if (esp.startsWith('/')) return achar(norm(esp.slice(1))) || achar(norm('client/' + esp.slice(1))) || achar(norm('public/' + esp.slice(1)));
+    return null;
+  }
+  const ehPacote = (esp) => !/^[./~]/.test(esp) && !/^@(\/|shared\/|assets\/)/.test(esp);
+  const pacoteDe = (esp) => esp.startsWith('@') ? esp.split('/').slice(0, 2).join('/') : esp.split('/')[0];
+
+  // ---------- conversor ----------
+  function carregarBabel() {
+    if (window.Babel) return Promise.resolve();
+    return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = BABEL; s.onload = ok; s.onerror = () => erro(new Error('Não consegui baixar o conversor (sem internet?)')); document.head.appendChild(s); });
+  }
+  const RE_IMP = /(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bexport\s*(?:\*\s*(?:as\s+\w+\s*)?|\{[^}]*\}\s*)from\s*|\bimport\s*\(\s*)(['"])([^'"]+)\2/g;
+  function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); }
+  const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon', svg: 'image/svg+xml', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', mp3: 'audio/mpeg', mp4: 'video/mp4' };
+
+  $('converter').onclick = async () => {
+    const b = $('converter'); b.disabled = true; $('rel').innerHTML = '<p class="mu">⏳ Baixando o conversor e convertendo…</p>';
+    try {
+      await carregarBabel();
+      const entrada = $('entrada').value;
+      const mods = {}, pacotes = new Set(), erros = [], faltam = [], css = [], api = new Set();
+      const fila = [entrada];
+      while (fila.length) {
+        const p = fila.shift(); if (mods[p]) continue;
+        const f = F[p];
+        if (f.bin || /\.svg$/i.test(p)) { const e = p.split('.').pop().toLowerCase(); mods[p] = { js: 'export default ' + JSON.stringify('data:' + (MIME[e] || 'application/octet-stream') + ';base64,' + (f.bin ? b64(f.bin) : btoa(unescape(encodeURIComponent(f.texto))))) + ';', deps: [] }; continue; }
+        if (/\.json$/i.test(p)) { mods[p] = { js: 'export default ' + f.texto + ';', deps: [] }; continue; }
+        if (/\.css$/i.test(p)) { css.push('/* ' + p + ' */\n' + f.texto); mods[p] = { js: 'export default {};', deps: [] }; continue; }
+        let js;
+        try {
+          js = Babel.transform(f.texto, { filename: p, sourceType: 'module', presets: [['typescript', { isTSX: !/\.ts$/i.test(p), allExtensions: true, onlyRemoveTypeImports: false }], ['react', { runtime: 'automatic' }]] }).code;
+        } catch (x) { erros.push(p + ': ' + x.message.split('\n')[0]); continue; }
+        (f.texto.match(/["'`](\/api\/[^"'`$?]*)/g) || []).forEach((m) => api.add(m.slice(1)));
+        const deps = [];
+        js = js.replace(RE_IMP, (all, pre, q, esp) => {
+          if (ehPacote(esp)) { pacotes.add(esp); return all; }
+          const r = resolver(p, esp);
+          if (!r) { faltam.push(p + ' → ' + esp); if (/^import\s*$/.test(pre)) return '/* faltou: ' + esp + ' */'; return pre + q + 'data:text/javascript,export default {}' + q; }
+          deps.push(r); fila.push(r); return pre + q + 'sk-mod:' + r + q;
+        });
+        js = js.replace(/import\.meta\.env/g, '(window.__ENV__)');
+        mods[p] = { js, deps };
+      }
+      // ordem: dependências primeiro
+      const ordem = [], vis = {}, ciclo = [];
+      (function visita(p, pilha) { if (vis[p] === 2) return; if (vis[p] === 1) { ciclo.push(pilha.concat(p).join(' → ')); return; } vis[p] = 1; (mods[p] ? mods[p].deps : []).forEach((d) => visita(d, pilha.concat(p))); vis[p] = 2; ordem.push(p); })(entrada, []);
+      // tela solta: monta a entrada
+      const temRender = /createRoot|ReactDOM\.render|render\s*\(/.test(F[entrada].texto || '');
+      let boot = '';
+      if (!temRender) boot = 'import * as M from "sk-mod:' + entrada + '";import { createRoot } from "react-dom/client";import { jsx } from "react/jsx-runtime";const C = M.default || Object.values(M).find((v) => typeof v === "function");if (!C) throw new Error("Este arquivo não exporta nenhuma tela (componente).");createRoot(document.getElementById("root")).render(jsx(C, {}));';
+      // mapa de pacotes
+      const mapa = { react: 'https://esm.sh/react@' + REACT, 'react/jsx-runtime': 'https://esm.sh/react@' + REACT + '/jsx-runtime', 'react-dom': 'https://esm.sh/react-dom@' + REACT + '?external=react', 'react-dom/client': 'https://esm.sh/react-dom@' + REACT + '/client?external=react' };
+      pacotes.forEach((esp) => { if (!mapa[esp]) mapa[esp] = 'https://esm.sh/' + esp + '?external=react,react-dom'; });
+      saida = montar(ordem.map((p) => ({ p, js: mods[p].js })), boot, mapa, css.join('\n'), entrada);
+      // relatório
+      const pk = [...new Set([...pacotes].map(pacoteDe))].filter((x) => !/^react(-dom)?$/.test(x));
+      $('rel').innerHTML = '<div class="it vd">✅ ' + ordem.length + ' arquivo(s) convertido(s) a partir de <b>' + esc(entrada) + '</b></div>' +
+        (pk.length ? '<div class="it">📦 Pacotes que vêm da internet: ' + pk.map(esc).join(', ') + '</div>' : '') +
+        (css.length ? '<div class="it">🎨 ' + css.length + ' arquivo(s) de estilo (Tailwind ligado)</div>' : '') +
+        (api.size ? '<div class="it am">🔌 Chama o servidor (não vai responder no HTML): ' + [...api].slice(0, 12).map(esc).join(', ') + '</div>' : '') +
+        erros.map((x) => '<div class="it vm">❌ ' + esc(x) + '</div>').join('') +
+        faltam.map((x) => '<div class="it am">⚠️ falta o arquivo: ' + esc(x) + '</div>').join('') +
+        ciclo.map((x) => '<div class="it am">🔁 um chama o outro em roda (pode dar erro): ' + esc(x) + '</div>').join('');
+      $('cxSai').hidden = false;
+    } catch (x) { $('rel').innerHTML = '<p class="vm">❌ ' + esc(x.message) + '</p>'; }
+    b.disabled = false;
+  };
+
+  // ---------- página final ----------
+  function montar(lista, boot, mapa, css, entrada) {
+    const S = (t) => t.replace(/<\/script/gi, '<\\/script');
+    const tw = 'tailwind.config={darkMode:"class",theme:{extend:{colors:{border:"hsl(var(--border))",input:"hsl(var(--input))",ring:"hsl(var(--ring))",background:"hsl(var(--background))",foreground:"hsl(var(--foreground))",primary:{DEFAULT:"hsl(var(--primary))",foreground:"hsl(var(--primary-foreground))"},secondary:{DEFAULT:"hsl(var(--secondary))",foreground:"hsl(var(--secondary-foreground))"},destructive:{DEFAULT:"hsl(var(--destructive))",foreground:"hsl(var(--destructive-foreground))"},muted:{DEFAULT:"hsl(var(--muted))",foreground:"hsl(var(--muted-foreground))"},accent:{DEFAULT:"hsl(var(--accent))",foreground:"hsl(var(--accent-foreground))"},popover:{DEFAULT:"hsl(var(--popover))",foreground:"hsl(var(--popover-foreground))"},card:{DEFAULT:"hsl(var(--card))",foreground:"hsl(var(--card-foreground))"}},borderRadius:{lg:"var(--radius)",md:"calc(var(--radius) - 2px)",sm:"calc(var(--radius) - 4px)"}}}};';
+    const base = ':root{--background:0 0% 100%;--foreground:222 47% 11%;--card:0 0% 100%;--card-foreground:222 47% 11%;--popover:0 0% 100%;--popover-foreground:222 47% 11%;--primary:221 83% 53%;--primary-foreground:210 40% 98%;--secondary:210 40% 96%;--secondary-foreground:222 47% 11%;--muted:210 40% 96%;--muted-foreground:215 16% 47%;--accent:210 40% 96%;--accent-foreground:222 47% 11%;--destructive:0 72% 51%;--destructive-foreground:210 40% 98%;--border:214 32% 91%;--input:214 32% 91%;--ring:221 83% 53%;--radius:0.5rem}';
+    const runtime = '(function(){var faixa=null;function aviso(t,cor){if(!faixa){faixa=document.createElement("div");faixa.style.cssText="position:fixed;left:0;right:0;top:0;z-index:2147483647;max-height:40vh;overflow:auto;background:#7f1d1d;color:#fff;font:13px/1.4 system-ui;padding:6px 10px;white-space:pre-wrap";faixa.onclick=function(){faixa.style.display=faixa.style.maxHeight==="22px"?"":"";faixa.style.maxHeight=faixa.style.maxHeight==="22px"?"40vh":"22px"};document.documentElement.appendChild(faixa)}var d=document.createElement("div");if(cor)d.style.color=cor;d.textContent=t;faixa.appendChild(d)}' +
+      'window.__ENV__={MODE:"production",DEV:false,PROD:true,BASE_URL:"/",SSR:false};' +
+      'addEventListener("error",function(e){aviso("❌ "+(e.message||"erro"))});addEventListener("unhandledrejection",function(e){aviso("❌ "+(e.reason&&e.reason.message||e.reason))});' +
+      'var f0=window.fetch;window.fetch=function(u,o){var s=String(u&&u.url||u);if(/^\\/(api|auth|socket)/.test(s)||/^\\/[^/]/.test(s)&&!/\\.(js|css|png|svg|json|ico|webmanifest)$/i.test(s)){aviso("🔌 sem servidor: "+((o&&o.method)||"GET")+" "+s,"#fde68a");return Promise.resolve(new Response(JSON.stringify({erro:"sem servidor (versão HTML)"}),{status:503,headers:{"Content-Type":"application/json"}}))}return f0.apply(this,arguments)};' +
+      'try{if(location.protocol!=="file:"&&location.protocol!=="blob:")history.replaceState(null,"",location.pathname.replace(/[^/]*$/,"")||"/")}catch(e){}' +
+      'window.__aviso=aviso})();';
+    const carregador = 'const L=' + JSON.stringify(lista.map((x) => x.p)) + ',U={};for(const p of L){let t=document.querySelector(\'script[data-p="\'+CSS.escape(p)+\'"]\').textContent;t=t.replace(/(["\'])sk-mod:([^"\']+)\\1/g,(a,q,d)=>q+(U[d]||"data:text/javascript,")+q);U[p]=URL.createObjectURL(new Blob([t],{type:"text/javascript"}))}' +
+      (boot ? 'const B=' + JSON.stringify(boot) + '.replace(/(["\'])sk-mod:([^"\']+)\\1/g,(a,q,d)=>q+U[d]+q);import(URL.createObjectURL(new Blob([B],{type:"text/javascript"}))).catch(e=>window.__aviso("❌ "+e.message));' : 'import(U[' + JSON.stringify(entrada) + ']).catch(e=>window.__aviso("❌ "+e.message));');
+    return '<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + esc(entrada.split('/').pop()) + ' (versão HTML)</title>\n' +
+      '<script>' + runtime + '</' + 'script>\n<script src="https://cdn.tailwindcss.com/3.4.16"></' + 'script>\n<script>' + tw + '</' + 'script>\n' +
+      '<style>' + base + 'html,body{overscroll-behavior:none}</style>\n' + (css ? '<style type="text/tailwindcss">\n' + css.replace(/<\/style/gi, '<\\/style') + '\n</style>\n' : '') +
+      '<script type="importmap">' + JSON.stringify({ imports: mapa }) + '</' + 'script>\n</head>\n<body>\n<div id="root"></div>\n' +
+      lista.map((x) => '<script type="text/plain" data-p="' + esc(x.p) + '">' + S(x.js) + '</' + 'script>').join('\n') +
+      '\n<script type="module">' + carregador + '</' + 'script>\n</body>\n</html>\n';
+  }
+
+  // ---------- saída ----------
+  $('ver').onclick = () => { if (!saida) return; const u = URL.createObjectURL(new Blob([saida], { type: 'text/html' })); if (!window.open(u, '_blank')) location.href = u; setTimeout(() => URL.revokeObjectURL(u), 300000); };
+  $('baixar').onclick = () => { if (!saida) return; const n = ($('entrada').value.split('/').pop() || 'tela').replace(/\.\w+$/, '') + '-html.html'; const u = URL.createObjectURL(new Blob([saida], { type: 'text/html' })); const a = document.createElement('a'); a.href = u; a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+  window.__tsx = { F: () => F, saida: () => saida };
+})();
+</script>
+</body>
+</html>

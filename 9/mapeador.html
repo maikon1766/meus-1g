@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script id="sem-cache">if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})}).catch(function(){});</script>
+<style id="tela-firme">html,body{overscroll-behavior:none}</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🗺 Mapeador de Projeto</title>
+<script src="../lib/jszip.min.js"></script>
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--li:#30363d;--tx:#e6edf3;--mu:#8b949e;--az:#58a6ff;--ok:#3fb950;--am:#d29922;--er:#f85149;--rx:#bc8cff;--la:#f0883e;--mono:ui-monospace,Consolas,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer}
+#app{display:flex;flex-direction:column;height:100%}
+#topo{background:var(--bg2);border-bottom:1px solid var(--li);padding:6px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#topo b{margin-right:4px}
+.btn{border:1px solid var(--li);border-radius:8px;padding:7px 11px;background:var(--bg3);color:var(--tx);font-size:.85rem;white-space:nowrap;min-height:36px}
+.btn.p{background:var(--az);border-color:var(--az);color:#000;font-weight:600}
+.btn.on{border-color:var(--az);color:var(--az)}
+#estado{font-size:.8rem;color:var(--mu);flex:1;text-align:right;min-width:120px}
+#meio{display:flex;flex:1;overflow:hidden;position:relative}
+#lado{width:270px;background:var(--bg2);border-right:1px solid var(--li);display:flex;flex-direction:column;flex-shrink:0}
+#lado.fechado{display:none}
+#ladoTopo{padding:8px;border-bottom:1px solid var(--li);display:flex;gap:6px}
+#ladoTopo input{flex:1;min-width:0;background:var(--bg);color:var(--tx);border:1px solid var(--li);border-radius:8px;padding:6px 8px;font:inherit}
+#lista{flex:1;overflow:auto;padding:4px}
+.grupo{font-size:.72rem;color:var(--mu);text-transform:uppercase;letter-spacing:.05em;padding:8px 6px 2px}
+.arq{padding:5px 7px;border-radius:6px;font-size:.8rem;display:flex;gap:6px;align-items:center;color:var(--mu);cursor:pointer}
+.arq:hover{background:var(--bg3);color:var(--tx)}
+.arq.on{background:rgba(88,166,255,.14);color:var(--az)}
+.arq .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel{font-size:.62rem;padding:1px 5px;border-radius:8px;font-weight:700}
+.s-entry{background:rgba(63,185,80,.2);color:var(--ok)}.s-hub{background:rgba(248,81,73,.2);color:var(--er)}.s-api{background:rgba(188,140,255,.2);color:var(--rx)}.s-util{background:rgba(240,136,62,.2);color:var(--la)}.s-leaf{background:rgba(139,148,158,.15);color:var(--mu)}.s-que{background:rgba(210,153,34,.2);color:var(--am)}
+#quadro{flex:1;position:relative;overflow:hidden;touch-action:none}
+canvas{display:block}
+#vazio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+#vazio.esc{display:none}
+#vazio .grande{font-size:56px}
+#solta{position:absolute;inset:0;background:rgba(88,166,255,.08);border:3px dashed var(--az);border-radius:12px;display:none;align-items:center;justify-content:center;font-weight:700;color:var(--az)}
+#zoom{position:absolute;bottom:12px;right:12px;display:flex;flex-direction:column;gap:4px}
+#zoom button{width:38px;height:38px;border-radius:8px;border:1px solid var(--li);background:var(--bg2);color:var(--tx);font-size:18px}
+#legenda{position:absolute;bottom:12px;left:12px;background:var(--bg2);border:1px solid var(--li);border-radius:8px;padding:6px 10px;font-size:.72rem;line-height:1.7}
+#legenda i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#prog{position:absolute;inset:0;background:rgba(13,17,23,.85);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:10}
+#barra{width:260px;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}#barra div{height:100%;background:var(--az);width:0}
+#painel{width:300px;background:var(--bg2);border-left:1px solid var(--li);display:flex;flex-direction:column;flex-shrink:0}
+#painel.fechado{display:none}
+#painelTopo{padding:8px 10px;border-bottom:1px solid var(--li);display:flex;align-items:center;gap:6px}
+#painelTopo b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#painelCorpo{flex:1;overflow:auto;padding:10px;font-size:.82rem}
+.sec{margin-bottom:12px}.sec h4{font-size:.7rem;color:var(--mu);text-transform:uppercase;margin-bottom:4px}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.74rem;margin:2px;cursor:pointer;background:rgba(88,166,255,.14);color:var(--az);font-family:var(--mono)}
+.chip.v{background:rgba(63,185,80,.14);color:var(--ok)}.chip.q{background:rgba(210,153,34,.15);color:var(--am);cursor:default}
+.alerta{padding:6px 8px;border-radius:6px;background:rgba(210,153,34,.1);color:var(--am)}
+#dica{position:absolute;background:var(--bg2);border:1px solid var(--li);border-radius:8px;padding:6px 10px;font-size:.78rem;pointer-events:none;display:none;max-width:240px;z-index:5}
+#camada{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column}
+#camada .cb{display:flex;gap:8px;padding:6px 10px;background:var(--bg2);border-bottom:1px solid var(--li);align-items:center}
+#camada iframe{flex:1;border:0;width:100%}
+#relatorio{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:25;display:none;align-items:center;justify-content:center;padding:12px}
+#relatorio>div{background:var(--bg2);border:1px solid var(--li);border-radius:12px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:14px}
+#relatorio pre{white-space:pre-wrap;font-family:var(--mono);font-size:.8rem;margin-top:8px}
+@media(max-width:760px){
+  #lado{position:absolute;z-index:8;top:0;bottom:0;left:0;width:82vw;max-width:320px}
+  #painel{position:absolute;z-index:9;left:0;right:0;bottom:0;width:auto;max-height:55%;border-left:0;border-top:1px solid var(--li);border-radius:14px 14px 0 0}
+  #legenda{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topo">
+    <b>🗺 Mapeador</b>
+    <button class="btn p" id="bAbrir">📂 Abrir ZIP ou arquivos</button>
+    <input type="file" id="entrada" multiple accept=".zip,.ts,.tsx,.js,.jsx,.mjs,.cjs,.html,.css,.scss,.vue,.svelte,.json,.py" hidden>
+    <button class="btn" id="bLista">☰ Arquivos</button>
+    <span id="filtros"><button class="btn on" data-f="all">Todos</button> <button class="btn" data-f="js">JS/TS</button> <button class="btn" data-f="html">HTML</button> <button class="btn" data-f="css">CSS</button></span>
+    <button class="btn" id="bRel" hidden>📑 Relatório</button>
+    <button class="btn" id="bPng" hidden>🖼 PNG</button>
+    <button class="btn" id="bLimpar" hidden>🗑 Limpar</button>
+    <span id="estado">Abra o ZIP de um projeto (da Replit, do GitHub ou seu)</span>
+  </div>
+  <div id="meio">
+    <div id="lado" class="fechado">
+      <div id="ladoTopo"><input id="busca" placeholder="🔍 arquivo…"><button class="btn" id="bOrdem" title="Ordenar">⇅</button></div>
+      <div id="lista"></div>
+    </div>
+    <div id="quadro">
+      <canvas id="tela"></canvas>
+      <div id="vazio"><div class="grande">🗺</div><b>Mapa do projeto</b><div style="color:var(--mu);max-width:420px">Mostra quem importa quem: o que é a entrada, o que é usado por todos (hub), o que é API, o que está solto (talvez sobra) e os imports quebrados. Entende os atalhos <code>@/</code> e <code>@shared/</code> dos projetos da Replit.</div><button class="btn p" id="bAbrir2">📂 Abrir ZIP ou arquivos</button></div>
+      <div id="solta">📂 Solte aqui!</div>
+      <div id="zoom"><button id="zMais">+</button><button id="zMenos">−</button><button id="zAjuste" title="Ajustar">⊡</button></div>
+      <div id="legenda"><div><i style="background:#3fb950"></i>Entrada (index/main)</div><div><i style="background:#f85149"></i>Hub (muito usado)</div><div><i style="background:#bc8cff"></i>API / servidor</div><div><i style="background:#f0883e"></i>Utilitário</div><div><i style="background:#58a6ff"></i>Componente / outro</div><div><i style="background:#484f58"></i>Solto</div></div>
+      <div id="prog"><b>Analisando…</b><div id="barra"><div></div></div><div id="progMsg" style="color:var(--mu);font-size:.8rem"></div></div>
+      <div id="dica"></div>
+    </div>
+    <div id="painel" class="fechado">
+      <div id="painelTopo"><b id="pTitulo">Detalhes</b><button class="btn" id="bDissecar">🔬 Dissecar</button><button class="btn" id="bFechar">✕</button></div>
+      <div id="painelCorpo"></div>
+    </div>
+  </div>
+</div>
+<div id="camada"><div class="cb"><button class="btn" id="bVoltarMapa">← Voltar ao mapa</button><b id="camTitulo"></b></div><iframe id="camIframe" title="Dissecador"></iframe></div>
+<div id="relatorio"><div><div style="display:flex;gap:8px;flex-wrap:wrap"><b style="flex:1">📑 Relatório do projeto</b><button class="btn" id="rCopiar">📋 Copiar</button><button class="btn" id="rBaixar">⬇ .md</button><button class="btn" id="rFechar">✕</button></div><pre id="rTexto"></pre></div></div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const E = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let todos = [], arestas = [], nos = [], ligs = [], porId = new Map(), aliases = [];
+  let vis = { x: 0, y: 0, s: 1 }, selecionado = null, filtro = 'all', ordem = 'nome', nomeProjeto = 'projeto';
+  const cv = $('#tela'), ctx = cv.getContext('2d');
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function redimensionar() { const q = $('#quadro'); cv.width = q.clientWidth * DPR; cv.height = q.clientHeight * DPR; cv.style.width = q.clientWidth + 'px'; cv.style.height = q.clientHeight + 'px'; desenhar(); }
+  window.addEventListener('resize', redimensionar);
+
+  // ── abrir ──
+  $('#bAbrir').onclick = $('#bAbrir2').onclick = () => $('#entrada').click();
+  $('#entrada').onchange = (e) => { abrir([...e.target.files]); e.target.value = ''; };
+  const q = $('#quadro');
+  q.addEventListener('dragover', (e) => { e.preventDefault(); $('#solta').style.display = 'flex'; });
+  q.addEventListener('dragleave', () => ($('#solta').style.display = 'none'));
+  q.addEventListener('drop', (e) => { e.preventDefault(); $('#solta').style.display = 'none'; abrir([...e.dataTransfer.files]); });
+
+  const PULAR = /(^|\/)(node_modules|\.git|\.cache|dist|build|\.next|coverage|attached_assets|vendors?|tinymce|ckeditor|third[-_]party|bower_components)\//i;
+  const CODIGO = /\.(js|ts|jsx|tsx|mjs|cjs|html?|css|scss|less|vue|svelte|json|py)$/i;
+  const norm = (p) => p.replace(/\\/g, '/').replace(/^\.?\/+/, '');
+  const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function abrir(arquivos) {
+    if (!arquivos.length) return;
+    prog(true, 'Lendo…', 3);
+    try {
+      const lidos = [];
+      for (const f of arquivos) {
+        if (/\.zip$/i.test(f.name)) {
+          nomeProjeto = f.name.replace(/\.zip$/i, '');
+          const z = await JSZip.loadAsync(f);
+          const ents = Object.values(z.files).filter((o) => !o.dir && CODIGO.test(o.name) && !PULAR.test(o.name) && !/\.min\.|\.map$|package-lock|\.lock$/i.test(o.name));
+          let i = 0;
+          for (const o of ents) { i++; if (i % 20 === 0) { prog(true, 'Lendo ' + o.name.split('/').pop(), 3 + Math.round(i / ents.length * 45)); await dorme(0); } try { lidos.push({ path: norm(o.name), texto: await o.async('string') }); } catch (e) {} }
+        } else if (CODIGO.test(f.name)) lidos.push({ path: norm(f.webkitRelativePath || f.name), texto: await f.text() });
+      }
+      // ZIP com uma pasta só por fora: tira essa pasta do caminho
+      const raiz = lidos.length && lidos.every((x) => x.path.includes('/')) ? lidos[0].path.split('/')[0] + '/' : '';
+      if (raiz && lidos.every((x) => x.path.startsWith(raiz))) lidos.forEach((x) => (x.path = x.path.slice(raiz.length)));
+      // somar aos que já estavam (para mandar arquivos soltos aos poucos)
+      const mapa = new Map(todos.map((n) => [n.id, { path: n.id, texto: n.texto }]));
+      lidos.forEach((x) => mapa.set(x.path, x));
+      prog(true, 'Achando as ligações…', 55); await dorme(20);
+      montar([...mapa.values()]);
+      prog(true, 'Arrumando o desenho…', 80); await dorme(20);
+      arrumar();
+      prog(false);
+      $('#vazio').classList.add('esc'); ['bRel', 'bPng', 'bLimpar'].forEach((i) => ($('#' + i).hidden = false));
+      aplicarFiltro(); listar(); ajustar();
+      const que = todos.reduce((s, n) => s + n.quebrados.length, 0);
+      $('#estado').textContent = todos.length + ' arquivos · ' + arestas.length + ' ligações' + (que ? ' · ⚠ ' + que + ' imports quebrados' : '');
+      if (window.innerWidth > 760) $('#lado').classList.remove('fechado');
+      redimensionar(); ajustar();
+    } catch (e) { prog(false); alert('Não consegui abrir: ' + e.message); }
+  }
+
+  // ── atalhos (@/, @shared/, ~/) — lê o tsconfig/vite se tiver; senão usa o padrão da Replit ──
+  function lerAliases(lista) {
+    const al = [];
+    const ts = lista.find((x) => /(^|\/)tsconfig(\.app)?\.json$/i.test(x.path));
+    if (ts) { try { const j = JSON.parse(ts.texto.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/,\s*([}\]])/g, '$1')); const base = (ts.path.includes('/') ? ts.path.slice(0, ts.path.lastIndexOf('/') + 1) : '') + ((j.compilerOptions && j.compilerOptions.baseUrl) || '.').replace(/^\.\/?/, ''); const ps = (j.compilerOptions && j.compilerOptions.paths) || {}; for (const k in ps) { const de = k.replace(/\*$/, ''); const para = String(ps[k][0] || '').replace(/\*$/, '').replace(/^\.\//, ''); al.push([de, norm((base ? base.replace(/\/?$/, '/') : '') + para)]); } } catch (e) {} }
+    const tem = (p) => lista.some((x) => x.path.startsWith(p));
+    if (!al.some((a) => a[0] === '@/')) al.push(['@/', tem('client/src/') ? 'client/src/' : tem('src/') ? 'src/' : '']);
+    if (!al.some((a) => a[0] === '@shared/')) al.push(['@shared/', 'shared/']);
+    if (!al.some((a) => a[0] === '~/')) al.push(['~/', tem('client/src/') ? 'client/src/' : 'src/']);
+    return al.sort((a, b) => b[0].length - a[0].length);
+  }
+  function importsDe(texto, path) {
+    const ext = path.split('.').pop().toLowerCase(), r = []; let m;
+    const res = [/import\s+(?:type\s+)?(?:[\w*{}\s,$]+\s+from\s+)?['"]([^'"]+)['"]/g, /export\s+(?:\*|\{[^}]*\})\s+from\s+['"]([^'"]+)['"]/g, /require\s*\(\s*['"]([^'"]+)['"]\s*\)/g, /import\s*\(\s*['"]([^'"]+)['"]\s*\)/g];
+    if (ext !== 'html' && ext !== 'py') for (const re of res) while ((m = re.exec(texto))) r.push(m[1]);
+    if (ext === 'html' || ext === 'htm') { const re = /(?:src|href)\s*=\s*['"]([^'"#?]+)['"]/g; while ((m = re.exec(texto))) if (!/^(https?:|\/\/|data:|mailto:|tel:|javascript:)/i.test(m[1])) r.push(m[1]); }
+    if (/^(css|scss|less)$/.test(ext)) { const re = /@import\s+(?:url\()?['"]([^'"]+)['"]/g; while ((m = re.exec(texto))) r.push(m[1]); }
+    if (ext === 'py') { const re = /^\s*from\s+(\.+[\w.]*)\s+import/gm; while ((m = re.exec(texto))) r.push(m[1]); }
+    return [...new Set(r)];
+  }
+  function ehLocal(imp) { return imp.startsWith('.') || imp.startsWith('/') || aliases.some(([a]) => a && imp.startsWith(a)); }
+  function resolver(imp, de, ids) {
+    let alvo;
+    const a = aliases.find(([x]) => x && imp.startsWith(x));
+    if (a) alvo = a[1] + imp.slice(a[0].length);
+    else if (imp.startsWith('/')) alvo = imp.slice(1);
+    else if (/^\.+[\w]/.test(imp) && de.endsWith('.py')) { const n = imp.match(/^\.+/)[0].length; const pastas = de.split('/').slice(0, -1); alvo = pastas.slice(0, pastas.length - (n - 1)).concat(imp.slice(n).split('.')).join('/') + '.py'; }
+    else { const pastas = de.split('/').slice(0, -1); for (const p of imp.split('/')) { if (p === '..') pastas.pop(); else if (p !== '.' && p !== '') pastas.push(p); } alvo = pastas.join('/'); }
+    alvo = norm(alvo);
+    if (ids.has(alvo)) return alvo;
+    for (const x of ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.svelte', '.css', '.json', '/index.ts', '/index.tsx', '/index.js', '/index.jsx']) if (ids.has(alvo + x)) return alvo + x;
+    // .js no import mas o arquivo é .ts (comum no TypeScript)
+    const semExt = alvo.replace(/\.(js|jsx|mjs)$/, ''); for (const x of ['.ts', '.tsx']) if (ids.has(semExt + x)) return semExt + x;
+    return null;
+  }
+  function classe(p, t) {
+    const l = p.toLowerCase();
+    if (/(^|\/)(index|main|app)\.(html|js|ts|jsx|tsx)$/.test(l) || /^server\/index\./.test(l)) return 'entry';
+    if (/(^|\/)(server|api|routes?|services?)\//.test(l) || /routes?\.(ts|js)$/.test(l) || /\b(app|router)\.(get|post|put|delete)\(/.test(t)) return 'api';
+    if (/(util|helper|lib|common|shared|hooks?)\//.test(l) || /utils?\.(ts|js)$/.test(l)) return 'util';
+    if (/(store|state|context|redux|zustand)/.test(l)) return 'state';
+    if (/(config|setting|env|constant|schema)/.test(l)) return 'config';
+    if (/(\.test\.|\.spec\.|__tests__)/.test(l)) return 'test';
+    return 'outro';
+  }
+  const ICONE = { js: '🟨', mjs: '🟨', cjs: '🟨', ts: '🔷', jsx: '⚛️', tsx: '⚛️', html: '🌐', htm: '🌐', css: '🎨', scss: '🎨', less: '🎨', vue: '💚', svelte: '🔶', json: '📋', py: '🐍' };
+  const icone = (e) => ICONE[e] || '📄';
+  function cor(n) {
+    if (n.tipo === 'entry') return '#3fb950';
+    if (n.usadoPor.length >= 4) return '#f85149';
+    if (n.tipo === 'api') return '#bc8cff';
+    if (n.tipo === 'util') return '#f0883e';
+    if (n.tipo === 'state' || n.tipo === 'config') return '#d29922';
+    if (n.tipo === 'test') return '#6e7681';
+    if (!n.importa.length && !n.usadoPor.length) return '#484f58';
+    return '#58a6ff';
+  }
+  function selo(n) {
+    if (n.quebrados.length) return ['s-que', '⚠ ' + n.quebrados.length];
+    if (n.tipo === 'entry') return ['s-entry', 'ENTRADA'];
+    if (n.usadoPor.length >= 4) return ['s-hub', 'HUB'];
+    if (n.tipo === 'api') return ['s-api', 'API'];
+    if (n.tipo === 'util') return ['s-util', 'UTIL'];
+    if (!n.importa.length && !n.usadoPor.length) return ['s-leaf', 'SOLTO'];
+    return null;
+  }
+
+  function montar(lista) {
+    aliases = lerAliases(lista);
+    porId = new Map();
+    todos = lista.map((f) => { const nome = f.path.split('/').pop(); const n = { id: f.path, nome, ext: (nome.split('.').pop() || '').toLowerCase(), texto: f.texto, linhas: f.texto.split('\n').length, tam: f.texto.length, tipo: classe(f.path, f.texto), importa: [], usadoPor: [], quebrados: [], pacotes: [], x: 0, y: 0, vx: 0, vy: 0, r: 16 }; porId.set(n.id, n); return n; });
+    const ids = new Set(porId.keys());
+    for (const n of todos) {
+      for (const imp of importsDe(n.texto, n.id)) {
+        if (!ehLocal(imp) && !/^(html?|css|scss|less)$/.test(n.ext)) { if (n.ext !== 'html') n.pacotes.push(imp.split('/').slice(0, imp.startsWith('@') ? 2 : 1).join('/')); continue; }
+        const r = resolver(imp, n.id, ids);
+        if (r && r !== n.id) { if (!n.importa.includes(r)) n.importa.push(r); const o = porId.get(r); if (!o.usadoPor.includes(n.id)) o.usadoPor.push(n.id); }
+        else if (!r && !/\.(png|jpe?g|svg|gif|webp|ico|woff2?|ttf|mp3|mp4)$/i.test(imp)) n.quebrados.push(imp);
+      }
+      n.pacotes = [...new Set(n.pacotes)];
+    }
+    arestas = [];
+    for (const n of todos) { n.cor = cor(n); n.r = 14 + Math.min(n.usadoPor.length * 3, 22) + Math.min(n.importa.length * 1.2, 8); for (const d of n.importa) arestas.push({ de: n.id, para: d }); }
+  }
+  function arrumar() {
+    const W = cv.width / DPR || 800, H = cv.height / DPR || 600, cx = W / 2, cy = H / 2, N = todos.length;
+    const raio = Math.max(Math.min(W, H) * 0.4, Math.sqrt(N) * 40);
+    todos.forEach((n, i) => { const a = (i / N) * Math.PI * 2; n.x = cx + Math.cos(a) * raio + (Math.random() - 0.5) * 60; n.y = cy + Math.sin(a) * raio + (Math.random() - 0.5) * 60; n.vx = n.vy = 0; });
+    const voltas = N > 600 ? 80 : N > 250 ? 140 : 220, rep = 3500 + N * 4;
+    for (let it = 0; it < voltas; it++) {
+      for (let i = 0; i < N; i++) { const a = todos[i]; for (let j = i + 1; j < N; j++) { const b = todos[j]; const dx = b.x - a.x, dy = b.y - a.y; const d2 = dx * dx + dy * dy || 1; if (d2 > 250000) continue; const d = Math.sqrt(d2), f = Math.min(rep / d2, 40), fx = f * dx / d, fy = f * dy / d; a.vx -= fx; a.vy -= fy; b.vx += fx; b.vy += fy; } }
+      for (const e of arestas) { const a = porId.get(e.de), b = porId.get(e.para); const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - 90) * 0.04, fx = f * dx / d, fy = f * dy / d; a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy; }
+      for (const n of todos) { n.vx += (cx - n.x) * 0.015; n.vy += (cy - n.y) * 0.015; n.vx *= 0.85; n.vy *= 0.85; const v = Math.hypot(n.vx, n.vy); if (v > 30) { n.vx *= 30 / v; n.vy *= 30 / v; } n.x += n.vx; n.y += n.vy; }
+    }
+  }
+  function aplicarFiltro() {
+    nos = filtro === 'all' ? todos.slice() : todos.filter((n) => filtro === 'js' ? /^(js|ts|jsx|tsx|mjs|cjs|vue|svelte)$/.test(n.ext) : filtro === 'css' ? /^(css|scss|less)$/.test(n.ext) : n.ext === filtro || (filtro === 'html' && n.ext === 'htm'));
+    const s = new Set(nos.map((n) => n.id)); ligs = arestas.filter((e) => s.has(e.de) && s.has(e.para));
+    desenhar();
+  }
+  document.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { filtro = b.dataset.f; document.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b)); aplicarFiltro(); }));
+
+  // ── lista ──
+  function listar() {
+    const qv = $('#busca').value.toLowerCase();
+    let l = todos.filter((n) => !qv || n.id.toLowerCase().includes(qv));
+    l.sort(ordem === 'nome' ? (a, b) => a.id.localeCompare(b.id) : (a, b) => (b.usadoPor.length + b.importa.length) - (a.usadoPor.length + a.importa.length));
+    let html = '', pasta = null;
+    for (const n of l) {
+      const p = ordem === 'nome' ? (n.id.includes('/') ? n.id.slice(0, n.id.lastIndexOf('/')) : '(raiz)') : null;
+      if (p !== pasta && ordem === 'nome') { html += '<div class="grupo">📁 ' + E(p) + '</div>'; pasta = p; }
+      const s = selo(n);
+      html += '<div class="arq' + (n.id === selecionado ? ' on' : '') + '" data-id="' + E(n.id) + '"><span>' + icone(n.ext) + '</span><span class="n" title="' + E(n.id) + '">' + E(n.nome) + '</span>' + (s ? '<span class="sel ' + s[0] + '">' + s[1] + '</span>' : '') + '</div>';
+    }
+    $('#lista').innerHTML = html || '<div class="grupo">nada</div>';
+  }
+  $('#busca').oninput = listar;
+  $('#bOrdem').onclick = () => { ordem = ordem === 'nome' ? 'lig' : 'nome'; listar(); };
+  $('#bLista').onclick = () => { $('#lado').classList.toggle('fechado'); redimensionar(); };
+  $('#lista').onclick = (e) => { const d = e.target.closest('[data-id]'); if (!d) return; escolher(d.dataset.id, true); if (window.innerWidth <= 760) $('#lado').classList.add('fechado'); };
+
+  // ── escolher e detalhes ──
+  function chipLista(ids, cls) { return ids.map((i) => '<span class="chip ' + cls + '" data-ir="' + E(i) + '" title="' + E(i) + '">' + E(i.split('/').pop()) + '</span>').join(''); }
+  function escolher(id, centralizar) {
+    selecionado = id === selecionado && !centralizar ? null : id;
+    listar();
+    const n = selecionado && porId.get(selecionado);
+    if (!n) { $('#painel').classList.add('fechado'); desenhar(); return; }
+    $('#painel').classList.remove('fechado'); $('#pTitulo').textContent = icone(n.ext) + ' ' + n.nome;
+    $('#painelCorpo').innerHTML =
+      '<div class="sec"><h4>📄 Caminho</h4><div style="word-break:break-all;color:var(--mu)">' + E(n.id) + '</div></div>' +
+      '<div class="sec"><h4>📊 Números</h4>' + n.linhas + ' linhas · ' + (n.tam / 1024).toFixed(1) + ' KB · tipo: <b>' + n.tipo + '</b></div>' +
+      (n.importa.length ? '<div class="sec"><h4>⬇ Usa (' + n.importa.length + ')</h4>' + chipLista(n.importa, '') + '</div>' : '') +
+      (n.usadoPor.length ? '<div class="sec"><h4>⬆ É usado por (' + n.usadoPor.length + ')</h4>' + chipLista(n.usadoPor, 'v') + '</div>' : '') +
+      (n.quebrados.length ? '<div class="sec"><h4>⚠ Imports que não achei no projeto (' + n.quebrados.length + ')</h4>' + n.quebrados.map((x) => '<span class="chip q">' + E(x) + '</span>').join('') + '<div class="alerta" style="margin-top:4px">Pode ser arquivo que faltou no ZIP, nome errado, ou atalho diferente.</div></div>' : '') +
+      (n.pacotes.length ? '<div class="sec"><h4>📦 Pacotes de fora (npm)</h4>' + n.pacotes.map((x) => '<span class="chip q">' + E(x) + '</span>').join('') + '</div>' : '') +
+      (!n.importa.length && !n.usadoPor.length ? '<div class="alerta">⚠ Arquivo solto: ninguém usa e ele não usa ninguém. Pode ser sobra (ou é aberto direto, como um HTML).</div>' : '');
+    if (centralizar) { const W = cv.width / DPR, H = cv.height / DPR; vis.x = W / 2 - n.x * vis.s; vis.y = H / 2 - n.y * vis.s; }
+    desenhar();
+  }
+  $('#painelCorpo').onclick = (e) => { const c = e.target.closest('[data-ir]'); if (c) escolher(c.dataset.ir, true); };
+  $('#bFechar').onclick = () => { selecionado = null; $('#painel').classList.add('fechado'); listar(); desenhar(); };
+  $('#bDissecar').onclick = () => {
+    const n = porId.get(selecionado); if (!n) return;
+    try { sessionStorage.setItem('lab:dissecar', JSON.stringify({ nome: n.id, texto: n.texto })); } catch (e) { return alert('Arquivo grande demais para passar: abra no 🔬 Dissecador direto.'); }
+    $('#camTitulo').textContent = '🔬 ' + n.nome; $('#camIframe').src = 'dissecador.html?de=mapa&t=' + Date.now(); $('#camada').style.display = 'flex';
+  };
+  $('#bVoltarMapa').onclick = () => { $('#camada').style.display = 'none'; $('#camIframe').src = 'about:blank'; };
+
+  // ── desenho ──
+  function desenhar() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.save(); ctx.translate(vis.x, vis.y); ctx.scale(vis.s, vis.s);
+    const vizinhos = new Set();
+    if (selecionado) { vizinhos.add(selecionado); const n = porId.get(selecionado); if (n) { n.importa.forEach((i) => vizinhos.add(i)); n.usadoPor.forEach((i) => vizinhos.add(i)); } }
+    for (const e of ligs) {
+      const a = porId.get(e.de), b = porId.get(e.para); const sel = selecionado && (e.de === selecionado || e.para === selecionado);
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 18;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y);
+      ctx.strokeStyle = sel ? (e.de === selecionado ? 'rgba(88,166,255,.9)' : 'rgba(63,185,80,.9)') : selecionado ? 'rgba(139,148,158,.06)' : 'rgba(139,148,158,.2)';
+      ctx.lineWidth = sel ? 2 : 1; ctx.stroke();
+      if (sel) { const ang = Math.atan2(b.y - my, b.x - mx), px = b.x - Math.cos(ang) * b.r, py = b.y - Math.sin(ang) * b.r; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - 9 * Math.cos(ang - 0.4), py - 9 * Math.sin(ang - 0.4)); ctx.lineTo(px - 9 * Math.cos(ang + 0.4), py - 9 * Math.sin(ang + 0.4)); ctx.closePath(); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); }
+    }
+    for (const n of nos) {
+      const sel = n.id === selecionado, apagado = selecionado && !vizinhos.has(n.id);
+      ctx.globalAlpha = apagado ? 0.18 : 1;
+      if (sel) { ctx.shadowColor = n.cor; ctx.shadowBlur = 20; }
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fillStyle = n.cor + '33'; ctx.fill();
+      ctx.strokeStyle = n.quebrados.length ? '#d29922' : sel ? n.cor : n.cor + '99'; ctx.lineWidth = sel ? 3 : n.quebrados.length ? 2.5 : 1.5; ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.font = Math.max(10, n.r * 0.75) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(icone(n.ext), n.x, n.y);
+      if (vis.s > 0.45 || sel || (selecionado && vizinhos.has(n.id))) { ctx.font = (sel ? 'bold ' : '') + '11px system-ui,sans-serif'; ctx.textBaseline = 'top'; ctx.fillStyle = apagado ? '#484f58' : sel ? '#e6edf3' : '#9aa4b2'; ctx.fillText(n.nome.length > 22 ? n.nome.slice(0, 20) + '…' : n.nome, n.x, n.y + n.r + 3); }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  // ── mexer (mouse e dedo) ──
+  const ptc = (cx, cy) => { const r = cv.getBoundingClientRect(); return { x: (cx - r.left - vis.x) / vis.s, y: (cy - r.top - vis.y) / vis.s }; };
+  const acerto = (p) => { for (let i = nos.length - 1; i >= 0; i--) { const n = nos[i]; if (Math.hypot(n.x - p.x, n.y - p.y) <= n.r + 6) return n; } return null; };
+  let arr = null, pin = null;
+  function comecar(cx, cy) { const n = acerto(ptc(cx, cy)); arr = { n, sx: cx, sy: cy, ox: n ? n.x : vis.x, oy: n ? n.y : vis.y, mexeu: false }; }
+  function mover(cx, cy) { if (!arr) return; const dx = cx - arr.sx, dy = cy - arr.sy; if (Math.hypot(dx, dy) > 5) arr.mexeu = true; if (arr.n) { arr.n.x = arr.ox + dx / vis.s; arr.n.y = arr.oy + dy / vis.s; } else { vis.x = arr.ox + dx; vis.y = arr.oy + dy; } desenhar(); }
+  function soltar() { if (arr && !arr.mexeu) { if (arr.n) escolher(arr.n.id); else if (selecionado) { selecionado = null; $('#painel').classList.add('fechado'); listar(); desenhar(); } } arr = null; }
+  cv.addEventListener('mousedown', (e) => comecar(e.clientX, e.clientY));
+  window.addEventListener('mousemove', (e) => {
+    if (arr) return mover(e.clientX, e.clientY);
+    const n = acerto(ptc(e.clientX, e.clientY)), d = $('#dica'), r = $('#quadro').getBoundingClientRect();
+    if (n && e.target === cv) { d.style.display = 'block'; d.style.left = (e.clientX - r.left + 12) + 'px'; d.style.top = (e.clientY - r.top + 8) + 'px'; d.innerHTML = '<b>' + E(n.nome) + '</b><br><span style="color:var(--mu)">' + E(n.id) + '</span><br>⬇ usa ' + n.importa.length + ' · ⬆ usado por ' + n.usadoPor.length + (n.quebrados.length ? '<br>⚠ ' + n.quebrados.length + ' quebrados' : ''); cv.style.cursor = 'pointer'; }
+    else { d.style.display = 'none'; cv.style.cursor = 'grab'; }
+  });
+  window.addEventListener('mouseup', soltar);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomEm(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  cv.addEventListener('touchstart', (e) => { e.preventDefault(); if (e.touches.length === 1) comecar(e.touches[0].clientX, e.touches[0].clientY); else if (e.touches.length === 2) { arr = null; const [a, b] = e.touches; pin = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), s: vis.s, cx: (a.clientX + b.clientX) / 2, cy: (a.clientY + b.clientY) / 2 }; } }, { passive: false });
+  cv.addEventListener('touchmove', (e) => { e.preventDefault(); if (e.touches.length === 1 && arr) mover(e.touches[0].clientX, e.touches[0].clientY); else if (e.touches.length === 2 && pin) { const [a, b] = e.touches; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); const r = cv.getBoundingClientRect(); zoomEm((pin.s * d / pin.d) / vis.s, pin.cx - r.left, pin.cy - r.top); } }, { passive: false });
+  cv.addEventListener('touchend', (e) => { if (!e.touches.length) { if (!pin) soltar(); arr = null; pin = null; } });
+  function zoomEm(f, cx, cy) { const ns = Math.max(0.05, Math.min(5, vis.s * f)); vis.x = cx - (cx - vis.x) * (ns / vis.s); vis.y = cy - (cy - vis.y) * (ns / vis.s); vis.s = ns; desenhar(); }
+  function ajustar() { if (!nos.length) return; const xs = nos.map((n) => n.x), ys = nos.map((n) => n.y); const W = cv.width / DPR, H = cv.height / DPR, p = 60; const a = Math.min(...xs) - p, b = Math.max(...xs) + p, c = Math.min(...ys) - p, d = Math.max(...ys) + p; vis.s = Math.min(W / (b - a), H / (d - c), 2); vis.x = W / 2 - ((a + b) / 2) * vis.s; vis.y = H / 2 - ((c + d) / 2) * vis.s; desenhar(); }
+  $('#zMais').onclick = () => zoomEm(1.2, cv.width / DPR / 2, cv.height / DPR / 2);
+  $('#zMenos').onclick = () => zoomEm(0.83, cv.width / DPR / 2, cv.height / DPR / 2);
+  $('#zAjuste').onclick = ajustar;
+
+  // ── relatório, PNG, limpar ──
+  function relatorio() {
+    const L = (arr) => arr.length ? arr.map((n) => '- ' + n.id + (n.usadoPor.length ? ' (usado por ' + n.usadoPor.length + ')' : '')).join('\n') : '- nenhum';
+    const ent = todos.filter((n) => n.tipo === 'entry'), hubs = todos.filter((n) => n.usadoPor.length >= 4).sort((a, b) => b.usadoPor.length - a.usadoPor.length);
+    const api = todos.filter((n) => n.tipo === 'api'), soltos = todos.filter((n) => !n.importa.length && !n.usadoPor.length && !/\.(html?|json)$/.test(n.id));
+    const que = todos.filter((n) => n.quebrados.length);
+    const pac = {}; todos.forEach((n) => n.pacotes.forEach((p) => (pac[p] = (pac[p] || 0) + 1)));
+    const rotas = []; todos.forEach((n) => { const re = /\b(?:app|router)\.(get|post|put|patch|delete)\s*\(\s*[`'"]([^`'"]+)/g; let m; while ((m = re.exec(n.texto))) rotas.push(m[1].toUpperCase() + ' ' + m[2] + '  ← ' + n.nome); });
+    const tabelas = []; todos.forEach((n) => { const re = /(?:pgTable|sqliteTable|mysqlTable)\s*\(\s*['"]([^'"]+)/g; let m; while ((m = re.exec(n.texto))) tabelas.push(m[1] + '  ← ' + n.nome); });
+    return '# Mapa do projeto: ' + nomeProjeto + '\n\n' + todos.length + ' arquivos · ' + arestas.length + ' ligações · gerado em ' + new Date().toLocaleString('pt-BR') + '\n\n' +
+      '## 🟢 Por onde começa (entradas)\n' + L(ent) + '\n\n## 🔴 Os mais usados (hubs — mexer aqui afeta muita coisa)\n' + L(hubs.slice(0, 20)) + '\n\n## 🟣 Servidor / API\n' + L(api) +
+      (rotas.length ? '\n\n## 🛣 Rotas da API (' + rotas.length + ')\n' + rotas.map((r) => '- ' + r).join('\n') : '') +
+      (tabelas.length ? '\n\n## 🗄 Tabelas do banco (' + tabelas.length + ')\n' + tabelas.map((r) => '- ' + r).join('\n') : '') +
+      '\n\n## ⚠ Imports quebrados (' + que.reduce((s, n) => s + n.quebrados.length, 0) + ')\n' + (que.length ? que.map((n) => '- ' + n.id + ': ' + n.quebrados.join(', ')).join('\n') : '- nenhum') +
+      '\n\n## ⚪ Soltos (ninguém usa — talvez sobra)\n' + L(soltos) +
+      '\n\n## 📦 Pacotes de fora mais usados\n' + (Object.keys(pac).length ? Object.entries(pac).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([p, n]) => '- ' + p + ' (' + n + ')').join('\n') : '- nenhum') + '\n';
+  }
+  $('#bRel').onclick = () => { $('#rTexto').textContent = relatorio(); $('#relatorio').style.display = 'flex'; };
+  $('#rFechar').onclick = () => ($('#relatorio').style.display = 'none');
+  $('#rCopiar').onclick = async () => { try { await navigator.clipboard.writeText($('#rTexto').textContent); $('#rCopiar').textContent = '✅ Copiado'; } catch (e) {} };
+  $('#rBaixar').onclick = () => baixar('mapa-' + nomeProjeto + '.md', new Blob([$('#rTexto').textContent], { type: 'text/markdown;charset=utf-8' }));
+  function baixar(n, b) { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  $('#bPng').onclick = () => cv.toBlob((b) => baixar('mapa-' + nomeProjeto + '.png', b));
+  $('#bLimpar').onclick = () => { todos = []; arestas = []; nos = []; ligs = []; porId = new Map(); selecionado = null; vis = { x: 0, y: 0, s: 1 }; $('#lista').innerHTML = ''; $('#painel').classList.add('fechado'); $('#vazio').classList.remove('esc'); ['bRel', 'bPng', 'bLimpar'].forEach((i) => ($('#' + i).hidden = true)); $('#estado').textContent = 'Abra o ZIP de um projeto'; desenhar(); };
+  function prog(on, msg, p) { $('#prog').style.display = on ? 'flex' : 'none'; if (on) { $('#barra div').style.width = (p || 0) + '%'; $('#progMsg').textContent = msg || ''; } }
+
+  try { new ResizeObserver(() => redimensionar()).observe($('#quadro')); } catch (e) {}
+  redimensionar();
+  window.__mapeador = { abrir, get todos() { return todos; }, get arestas() { return arestas; }, relatorio };
+})();
+</script>
+</body>
+</html>

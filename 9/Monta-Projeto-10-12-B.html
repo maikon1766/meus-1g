@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monta Projeto</title>
+<style>
+:root{--bg:#f4f6f9;--cx:#fff;--tx:#1d2330;--mu:#5b6475;--li:#d6dbe3;--az:#2563eb;--vd:#15803d;--vm:#b91c1c;--am:#a16207}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--cx:#18202b;--tx:#e6edf3;--mu:#9aa6b6;--li:#2b3644;--az:#3b82f6;--vd:#4ade80;--vm:#f87171;--am:#facc15}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:780px;margin:0 auto;padding:14px 16px 48px}
+h1{font-size:21px;margin:4px 0}
+h2{font-size:17px;margin:0 0 8px}
+.mu{color:var(--mu);font-size:14px}
+.cx{background:var(--cx);border:1px solid var(--li);border-radius:12px;padding:12px;margin:12px 0;min-width:0}
+textarea{width:100%;min-height:150px;border:1px solid var(--li);border-radius:8px;background:var(--bg);color:var(--tx);padding:8px;font:13px/1.4 ui-monospace,monospace}
+input[type=text]{width:100%;padding:9px;border:1px solid var(--li);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px}
+.bt{display:block;width:100%;padding:12px;margin:7px 0;border:0;border-radius:10px;background:var(--az);color:#fff;font-size:16px;font-weight:600}
+.bt.b2{background:transparent;color:var(--tx);border:1px solid var(--li);font-weight:500}
+.lin{display:flex;gap:8px;flex-wrap:wrap}.lin>.bt{flex:1 1 150px}
+.arq{border-top:1px solid var(--li);padding:8px 0;display:flex;flex-direction:column;gap:5px;min-width:0}
+.arq:first-child{border-top:0}
+.arq .top{display:flex;gap:8px;align-items:center;min-width:0}
+.arq .top input[type=text]{flex:1;min-width:0;font-size:14px;padding:7px}
+.arq small{color:var(--mu);overflow-wrap:anywhere}
+.arq .bts{display:flex;gap:6px;flex-wrap:wrap}
+.arq button,.arq select{padding:6px 9px;border-radius:8px;border:1px solid var(--li);background:var(--cx);color:var(--tx);font-size:13px;max-width:100%}
+pre.ver{max-height:260px;overflow:auto;background:var(--bg);border-radius:8px;padding:8px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.vd{color:var(--vd)}.vm{color:var(--vm)}.am{color:var(--am)}
+ul{padding-left:20px;margin:6px 0}li{overflow-wrap:anywhere}
+.tag{font-size:12px;border:1px solid var(--li);border-radius:20px;padding:1px 7px;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>🧩 Monta Projeto</h1>
+<p class="mu">Cole a resposta da IA (com todos os pedaços de código) ou ponha arquivos soltos / .zip. Ele <b>acha o nome certo de cada arquivo</b>, junta tudo nas pastas, mostra o <b>relatório</b>, a <b>prévia</b> e devolve o projeto pronto.</p>
+
+<div class="cx">
+  <h2>1. Entrada</h2>
+  <textarea id="txt" placeholder="Cole aqui a resposta inteira da IA (pode ser várias respostas, uma embaixo da outra)…"></textarea>
+  <div class="lin">
+    <button class="bt" id="lerTxt">🔍 Achar os arquivos no texto</button>
+    <button class="bt b2" id="escolher">📂 Arquivos / .zip / conversa (.md .txt)</button>
+  </div>
+  <input type="file" id="ent" multiple hidden>
+  <p class="mu" id="entSt"></p>
+</div>
+
+<div class="cx" id="cxLista" hidden>
+  <h2>2. Arquivos achados <span id="qtd" class="tag"></span></h2>
+  <p class="mu">Confira os nomes (pode corrigir tocando no nome). Desmarque o que não quer. Se o mesmo arquivo veio mais de uma vez, escolha a versão (a última já vem escolhida).</p>
+  <div id="lista"></div>
+</div>
+
+<div class="cx" id="cxRel" hidden>
+  <h2>3. Relatório</h2>
+  <div id="rel"></div>
+</div>
+
+<div class="cx" id="cxJun" hidden>
+  <h2>🧵 Juntar em 1 página (a ordem importa)</h2>
+  <p class="mu">Junta os arquivos <b>marcados</b>, <b>na ordem da lista</b> (use ↑ ↓). O 1º .html marcado é a base; os .css entram no topo; os .js entram no fim, um depois do outro (o de cima roda primeiro); outros .html entram como partes da página.</p>
+  <div class="lin"><button class="bt" id="junVer">👁 Prévia juntada</button><button class="bt b2" id="junBaixar">⬇ Baixar a página juntada</button></div>
+  <p class="mu" id="junSt"></p>
+</div>
+
+<div class="cx" id="cxSai" hidden>
+  <h2>4. Pronto para usar</h2>
+  <label class="mu">Nome da pasta do projeto</label>
+  <input type="text" id="pasta" value="meu-projeto">
+  <div class="lin" style="margin-top:6px">
+    <button class="bt" id="zip">📦 Baixar projeto (.zip)</button>
+    <button class="bt b2" id="unico">📄 Baixar como 1 arquivo .html</button>
+    <button class="bt b2" id="previa">👁 Prévia da página principal</button>
+    <button class="bt b2" id="share" hidden>📤 Enviar (Drive, WhatsApp…)</button>
+  </div>
+  <p class="mu" id="saiSt"></p>
+</div>
+
+<details class="cx"><summary><b>Como ele acha os nomes</b></summary>
+<ul class="mu">
+<li>Pelo título logo antes do bloco: <code>### js/app.js</code>, <code>**index.html**</code>, <code>📄 css/estilo.css</code>, <code>Arquivo: x.py</code>.</li>
+<li>Pelo começo do bloco: <code>```js app.js</code>, <code>```html:index.html</code>, <code>title="x"</code>.</li>
+<li>Pela 1ª linha do código: <code>// arquivo: js/app.js</code>, <code>&lt;!-- index.html --&gt;</code>, <code># montar.py</code>.</li>
+<li>Scripts de criar arquivos (<code>cat &gt; pasta/x.js &lt;&lt;'EOF'</code>) viram os arquivos de verdade.</li>
+<li>Bloco sem nome ganha um nome pelo tipo (⚠️ marcado) — é só corrigir.</li>
+<li>Nada sai do aparelho. Só o .zip precisa de internet na 1ª vez.</li>
+</ul></details>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (i) => document.getElementById(i);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // arquivos: { caminho: { versoes:[{texto|bin, origem}], esc: idx, usar: true, semNome: bool } }
+  let A = {};
+  const EXT = 'html?|css|scss|m?js|cjs|jsx|tsx?|json|md|txt|py|bat|cmd|ps1|sh|ya?ml|xml|svg|webmanifest|toml|ini|cfg|csv|sql|java|kt|kts|gradle|properties|php|rb|go|rs|c|h|cpp|vue|svelte|env\\.example|example|lock|gitignore|nojekyll|htaccess';
+  const ESPECIAIS = 'Dockerfile|Procfile|LICENSE|Makefile|\\.gitignore|\\.nojekyll|\\.htaccess|\\.env\\.example|CNAME';
+  const RE_CAM = new RegExp('((?:[\\w@~.\\-]+/)*(?:[\\w@~\\-][\\w@~.\\-]*\\.(?:' + EXT + ')|' + ESPECIAIS + '))(?![\\w.])', 'i');
+  const LING = { html: 'index.html', htm: 'index.html', css: 'style.css', js: 'script.js', javascript: 'script.js', json: 'dados.json', python: 'script.py', py: 'script.py', bash: 'script.sh', sh: 'script.sh', bat: 'script.bat', batch: 'script.bat', cmd: 'script.bat', powershell: 'script.ps1', md: 'LEIA-ME.md', markdown: 'LEIA-ME.md', yaml: 'arquivo.yml', yml: 'arquivo.yml', xml: 'arquivo.xml', svg: 'imagem.svg', ts: 'script.ts', tsx: 'App.tsx', jsx: 'App.jsx' };
+  const limpa = (c) => c.replace(/^[.\/\\]+/, '').replace(/\\/g, '/').replace(/^\/+/, '');
+  const ehTexto = (n) => !/\.(png|jpe?g|gif|webp|ico|bmp|pdf|zip|apk|exe|woff2?|ttf|otf|mp3|mp4|wav|ogg|webm|jar|keystore)$/i.test(n);
+
+  function por(cam, v) {
+    cam = limpa(cam); if (!cam) return;
+    if (!A[cam]) A[cam] = { versoes: [], esc: 0, usar: true };
+    const o = A[cam];
+    if (v.texto != null && o.versoes.some((x) => x.texto === v.texto)) return;
+    o.versoes.push(v); o.esc = o.versoes.length - 1;
+    if (v.semNome) o.semNome = true;
+  }
+
+  // ---------- achar arquivos num texto de conversa ----------
+  function extrair(texto, origem) {
+    const L = texto.replace(/\r\n?/g, '\n').split('\n');
+    let n = 0, cont = {};
+    for (let i = 0; i < L.length; i++) {
+      const m = /^(\s*)(`{3,}|~{3,})\s*([^\s`]*)\s*(.*)$/.exec(L[i]);
+      if (!m) continue;
+      const cerca = m[2], lang = (m[3] || '').toLowerCase(), info = (m[3] || '') + ' ' + (m[4] || '');
+      const corpo = []; let j = i + 1;
+      for (; j < L.length; j++) { if (L[j].trim().startsWith(cerca[0].repeat(cerca.length)) && L[j].trim().replace(/[`~]/g, '') === '') break; corpo.push(L[j]); }
+      let code = corpo.join('\n'); const iniLinha = i; i = j;
+      // 1) nome no começo do bloco
+      let nome = null, mm;
+      const langLimpo = lang.split(':')[0];
+      if ((mm = /[:=]\s*["']?([^"'\s]+)/.exec(lang)) && RE_CAM.test(mm[1])) nome = mm[1];
+      if (!nome && (mm = RE_CAM.exec(m[4] || ''))) nome = mm[1];
+      if (!nome && RE_CAM.test(lang) && /[./]/.test(lang)) nome = RE_CAM.exec(lang)[1];
+      // 2) scripts que criam arquivos (heredoc)
+      if (/^(bash|sh|shell|zsh|)$/.test(langLimpo) && /<<-?\s*['"]?\w+['"]?/.test(code) && /cat\s*>/.test(code)) {
+        const re = /cat\s+>\s*["']?([^\s"'<>]+)["']?\s*<<-?\s*['"]?(\w+)['"]?[^\n]*\n([\s\S]*?)\n\2\s*$/gm; let h, q = 0;
+        while ((h = re.exec(code))) { por(h[1], { texto: h[3] + '\n', origem: origem + ' (script de criar)' }); q++; n++; }
+        if (q) continue;
+      }
+      // 3) 1ª linha do código
+      if (!nome) {
+        const prim = (code.split('\n').find((x) => x.trim()) || '');
+        if ((mm = /^\s*(?:\/\/|#|<!--|\/\*+|;|--|rem\b|::)\s*(?:(?:arquivo|file|filename|caminho|path|nome)\s*[:=]\s*)?(\S+?)\s*(?:-->|\*\/)?\s*$/i.exec(prim)) && RE_CAM.test(mm[1]) && /[./]/.test(mm[1])) nome = RE_CAM.exec(mm[1])[1];
+      }
+      // 4) título nas 3 linhas antes do bloco
+      if (!nome) {
+        for (let k = iniLinha - 1; k >= Math.max(0, iniLinha - 3); k--) {
+          const t = L[k].trim(); if (!t) continue; if (/^(`{3,}|~{3,})/.test(t)) break;
+          if ((mm = RE_CAM.exec(t.replace(/[*_`#>]/g, ' ')))) { nome = mm[1]; break; }
+        }
+      }
+      if (!code.trim()) continue;
+      let semNome = false;
+      if (!nome) {
+        const base = LING[langLimpo] || (/<html|<!doctype/i.test(code) ? 'index.html' : 'arquivo.txt');
+        cont[base] = (cont[base] || 0) + 1; semNome = true;
+        nome = cont[base] > 1 ? base.replace(/(\.[^.]+)$/, '-' + cont[base] + '$1') : base;
+      }
+      por(nome, { texto: code + (code.endsWith('\n') ? '' : '\n'), origem, semNome }); n++;
+    }
+    return n;
+  }
+
+  // ---------- entradas ----------
+  $('lerTxt').onclick = () => {
+    const t = $('txt').value; if (!t.trim()) return ($('entSt').textContent = 'Cole o texto primeiro.');
+    let n = extrair(t, 'texto colado');
+    if (!n) { // código solto, sem as crases: vira 1 arquivo pelo tipo
+      const tipo = /<!doctype|<html|<body|<div|<script/i.test(t) ? 'html' : /^\s*(import |from \w+ import |def |print\()/m.test(t) ? 'py' : /^\s*[.#@:\w-][^{;]*\{[^}]*:[^}]*\}/m.test(t) && !/function|=>|const |let /.test(t) ? 'css' : /^\s*[{\[]/.test(t) && (() => { try { JSON.parse(t); return true; } catch (e) { return false; } })() ? 'json' : /^\s*(@echo|rem |set )/im.test(t) ? 'bat' : 'js';
+      const nm = { html: 'index.html', py: 'script.py', css: 'style.css', json: 'dados.json', bat: 'script.bat', js: 'script.js' }[tipo];
+      let nome = prompt('Não tinha blocos com ``` — vou guardar tudo como 1 arquivo. Nome:', A[nm] ? nm.replace('.', '-2.') : nm);
+      if (nome) { por(nome.trim(), { texto: t, origem: 'texto colado (solto)' }); n = 1; }
+    }
+    $('entSt').innerHTML = n ? '<span class="vd">✅ Achei ' + n + ' pedaço(s) de código.</span>' : '<span class="am">Não achei blocos de código (os que começam com ```). Se a IA mandou sem as crases, ponha o arquivo direto em 📂.</span>';
+    pintar();
+  };
+  $('escolher').onclick = () => $('ent').click();
+  $('ent').onchange = async (e) => {
+    const fs = [...e.target.files]; let n = 0, z = 0;
+    for (const f of fs) {
+      try {
+        if (/\.zip$/i.test(f.name)) {
+          if (!window.JSZip) { $('entSt').textContent = 'Para abrir .zip precisa de internet na 1ª vez.'; continue; }
+          const zz = await JSZip.loadAsync(f); const nomes = Object.keys(zz.files).filter((k) => !zz.files[k].dir);
+          const raiz = nomes.length && nomes.every((k) => k.split('/')[0] === nomes[0].split('/')[0] && k.includes('/')) ? nomes[0].split('/')[0] + '/' : '';
+          if (raiz && $('pasta').value === 'meu-projeto') $('pasta').value = raiz.slice(0, -1);
+          for (const k of nomes) { const c = k.slice(raiz.length); if (!c || /(^|\/)(node_modules|\.git)\//.test(c)) continue;
+            if (ehTexto(c)) por(c, { texto: await zz.files[k].async('string'), origem: f.name }); else por(c, { bin: await zz.files[k].async('uint8array'), origem: f.name }); z++; }
+        } else if (/\.(md|txt|markdown)$/i.test(f.name)) {
+          const t = await f.text(); const q = /```|~~~/.test(t) ? extrair(t, f.name) : 0;
+          if (!q) por(f.name, { texto: t, origem: f.name }); n += q || 1;
+        } else if (ehTexto(f.name)) { por(f.webkitRelativePath || f.name, { texto: await f.text(), origem: f.name }); n++; }
+        else { por(f.name, { bin: new Uint8Array(await f.arrayBuffer()), origem: f.name }); n++; }
+      } catch (x) { $('entSt').innerHTML = '<span class="vm">❌ ' + esc(f.name) + ': ' + esc(x.message) + '</span>'; }
+    }
+    $('entSt').innerHTML = '<span class="vd">✅ ' + (n + z) + ' arquivo(s) entraram.</span>';
+    e.target.value = ''; pintar();
+  };
+
+  // ---------- lista ----------
+  function atual(o) { return o.versoes[o.esc]; }
+  function pintar() {
+    const ks = Object.keys(A);
+    $('cxLista').hidden = $('cxRel').hidden = $('cxSai').hidden = $('cxJun').hidden = !ks.length;
+    $('qtd').textContent = ks.filter((k) => A[k].usar).length + ' de ' + ks.length;
+    $('lista').innerHTML = ks.map((k) => {
+      const o = A[k], v = atual(o), tam = v.bin ? v.bin.length : new Blob([v.texto]).size;
+      return '<div class="arq" data-k="' + esc(k) + '"><div class="top"><input type="checkbox" data-a="usar"' + (o.usar ? ' checked' : '') + '>' +
+        '<input type="text" data-a="nome" value="' + esc(k) + '"></div>' +
+        '<small>' + (o.semNome ? '<span class="am">⚠️ nome inventado — confira</span> · ' : '') + (tam > 1024 ? (tam / 1024).toFixed(1) + ' KB' : tam + ' bytes') + ' · veio de: ' + esc(v.origem || '?') + '</small>' +
+        '<div class="bts">' + (o.versoes.length > 1 ? '<select data-a="ver">' + o.versoes.map((x, i) => '<option value="' + i + '"' + (i === o.esc ? ' selected' : '') + '>versão ' + (i + 1) + ' de ' + o.versoes.length + (i === o.versoes.length - 1 ? ' (última)' : '') + '</option>').join('') + '</select>' : '') +
+        (v.texto != null ? '<button data-a="olhar">👁 Ver</button>' : '') + (/\.html?$/i.test(k) ? '<button data-a="abrir">▶ Abrir</button>' : '') +
+        '<button data-a="sobe">↑</button><button data-a="desce">↓</button><button data-a="baixar">⬇</button><button data-a="tirar">🗑</button></div><pre class="ver" hidden></pre></div>';
+    }).join('');
+    relatorio();
+  }
+  $('lista').addEventListener('change', (e) => {
+    const d = e.target.closest('.arq'); if (!d) return; const k = d.dataset.k, a = e.target.dataset.a;
+    if (a === 'usar') { A[k].usar = e.target.checked; $('qtd').textContent = Object.values(A).filter((o) => o.usar).length + ' de ' + Object.keys(A).length; relatorio(); }
+    else if (a === 'ver') { A[k].esc = +e.target.value; pintar(); }
+    else if (a === 'nome') { const nv = limpa(e.target.value.trim()); if (!nv || nv === k) return; if (A[nv] && !confirm('Já existe "' + nv + '". Juntar como outra versão dele?')) { e.target.value = k; return; }
+      const o = A[k]; if (A[nv]) { delete A[k]; A[nv].versoes.push(...o.versoes); A[nv].esc = A[nv].versoes.length - 1; } else { o.semNome = false; renomear(k, nv, o); } pintar(); }
+  });
+  $('lista').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.closest('.arq'), k = d.dataset.k, o = A[k];
+    if (b.dataset.a === 'sobe' || b.dataset.a === 'desce') { mover(k, b.dataset.a === 'sobe' ? -1 : 1); return; }
+    if (b.dataset.a === 'olhar') { const p = d.querySelector('pre'); p.hidden = !p.hidden; if (!p.hidden) p.textContent = atual(o).texto.slice(0, 60000); }
+    else if (b.dataset.a === 'abrir') abrirPagina(k);
+    else if (b.dataset.a === 'baixar') { const v = atual(o); baixar(new File([v.bin || v.texto], k.split('/').pop())); }
+    else if (b.dataset.a === 'tirar') { if (confirm('Tirar "' + k + '" da lista?\n(O seu arquivo original não é apagado.)')) { delete A[k]; pintar(); } }
+  });
+
+  function mover(k, d) {
+    const ks = Object.keys(A), i = ks.indexOf(k), j = i + d; if (j < 0 || j >= ks.length) return;
+    [ks[i], ks[j]] = [ks[j], ks[i]]; const N = {}; ks.forEach((x) => (N[x] = A[x])); A = N; pintar();
+    const el = document.querySelector('.arq[data-k="' + CSS.escape(k) + '"]'); if (el) el.scrollIntoView({ block: 'center' });
+  }
+  function renomear(k, nv, o) { const N = {}; for (const x of Object.keys(A)) { if (x === k) N[nv] = o; else N[x] = A[x]; } A = N; }
+  // ---------- relatório ----------
+  function principal() {
+    const hs = Object.keys(A).filter((k) => A[k].usar && /\.html?$/i.test(k)).sort((a, b) => (a.split('/').length - b.split('/').length) || ((/(^|\/)index\.html?$/i.test(b) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a) ? 1 : 0)));
+    return hs.find((k) => /(^|\/)index\.html?$/i.test(k)) || hs[0] || null;
+  }
+  function resolver(base, ref) {
+    const p = base.split('/'); p.pop();
+    for (const s of ref.split('/')) { if (s === '..') p.pop(); else if (s && s !== '.') p.push(s); }
+    return p.join('/');
+  }
+  function refsDe(k) {
+    const t = atual(A[k]).texto || '', out = [];
+    const re = /(?:src|href)\s*=\s*["']([^"'#?]+)[^"']*["']/gi; let m;
+    while ((m = re.exec(t))) { const r = m[1].trim(); if (/^(https?:|\/\/|data:|blob:|mailto:|tel:|javascript:|\{|\$)/i.test(r) || !r) continue; out.push(r); }
+    return [...new Set(out)];
+  }
+  function relatorio() {
+    const ks = Object.keys(A).filter((k) => A[k].usar);
+    if (!ks.length) { $('rel').innerHTML = ''; return; }
+    const pr = principal(), tipos = {};
+    ks.forEach((k) => { const e = (k.match(/\.([^./]+)$/) || [, 'outro'])[1].toLowerCase(); tipos[e] = (tipos[e] || 0) + 1; });
+    const manuais = ks.filter((k) => /(^|\/)(readme|leia|manual|instru|como[-_ ]?usar|guia|plano)[^/]*$/i.test(k) || /\.md$/i.test(k));
+    const htmls = ks.filter((k) => /\.html?$/i.test(k)); const falta = [];
+    htmls.forEach((h) => refsDe(h).forEach((r) => { const c = resolver(h, r); if (!A[c] || !A[c].usar) falta.push(h + ' → ' + r); }));
+    const semNome = ks.filter((k) => A[k].semNome), varias = ks.filter((k) => A[k].versoes.length > 1);
+    const roda = ks.filter((k) => /\.(bat|cmd|ps1|sh|py)$/i.test(k) || /(^|\/)package\.json$/i.test(k));
+    let h = '<ul>' +
+      '<li>' + (pr ? '🏠 Página principal: <b>' + esc(pr) + '</b>' : '<span class="am">Não tem página .html — o projeto não abre no navegador sozinho.</span>') + '</li>' +
+      '<li>📚 Manual / leia-me: ' + (manuais.length ? manuais.map((m) => '<b>' + esc(m) + '</b>').join(', ') : '<span class="mu">nenhum</span>') + '</li>' +
+      '<li>🗂 Tipos: ' + Object.keys(tipos).map((t) => t + ' ×' + tipos[t]).join(', ') + '</li>' +
+      (htmls.length > 1 ? '<li>📄 Páginas (' + htmls.length + '): ' + htmls.map(esc).join(', ') + ' — cada uma tem ▶ Abrir na lista.</li>' : '') +
+      (roda.length ? '<li>⚙️ Para rodar no computador: ' + roda.map(esc).join(', ') + '</li>' : '') + '</ul>';
+    h += falta.length ? '<p class="vm">❌ Faltam ' + falta.length + ' arquivo(s) que as páginas chamam:</p><ul>' + falta.slice(0, 40).map((f) => '<li>' + esc(f) + '</li>').join('') + '</ul><p class="mu">Peça esses para a IA, cole aqui, e eles entram no lugar certo.</p>' : '<p class="vd">✅ Nenhum arquivo faltando nas páginas.</p>';
+    if (semNome.length) h += '<p class="am">⚠️ ' + semNome.length + ' arquivo(s) com nome inventado — confira na lista.</p>';
+    if (varias.length) h += '<p class="mu">🔁 ' + varias.length + ' arquivo(s) vieram em mais de uma versão (usei a última; dá para trocar).</p>';
+    $('rel').innerHTML = h;
+  }
+
+  // ---------- montar página com tudo dentro ----------
+  function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); }
+  const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon', svg: 'image/svg+xml', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf' };
+  function dataUrl(c) { const v = atual(A[c]); const e = (c.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase(); return 'data:' + (MIME[e] || 'application/octet-stream') + ';base64,' + (v.bin ? b64(v.bin) : btoa(unescape(encodeURIComponent(v.texto)))); }
+  function embutir(k) {
+    let t = atual(A[k]).texto;
+    t = t.replace(/<link\b[^>]*rel=["']?stylesheet["']?[^>]*>/gi, (tag) => { const m = /href=["']([^"']+)["']/i.exec(tag); if (!m) return tag; const c = resolver(k, m[1].split(/[?#]/)[0]); return A[c] && A[c].usar && atual(A[c]).texto != null ? '<style>/* ' + c + ' */\n' + atual(A[c]).texto + '\n</style>' : tag; });
+    t = t.replace(/<script\b([^>]*)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (tag, a, src, b) => { const c = resolver(k, src.split(/[?#]/)[0]); if (!(A[c] && A[c].usar && atual(A[c]).texto != null)) return tag; return '<script' + a + b + '>/* ' + c + ' */\n' + atual(A[c]).texto.replace(/<\/script/gi, '<\\/script') + '\n</' + 'script>'; });
+    t = t.replace(/(<(?:img|source|link)\b[^>]*?\b(?:src|href)=["'])([^"']+)(["'])/gi, (all, a, r, b) => { if (/^(https?:|data:|blob:|\/\/)/i.test(r)) return all; const c = resolver(k, r.split(/[?#]/)[0]); return A[c] && A[c].usar && (A[c].versoes[A[c].esc].bin || /\.svg$/i.test(c)) ? a + dataUrl(c) + b : all; });
+    return t;
+  }
+  function abrirPagina(k) {
+    const u = URL.createObjectURL(new Blob([embutir(k)], { type: 'text/html' }));
+    const w = window.open(u, '_blank'); if (!w) { location.href = u; }
+    setTimeout(() => URL.revokeObjectURL(u), 120000);
+  }
+
+  // ---------- juntar na ordem ----------
+  function juntar() {
+    const ks = Object.keys(A).filter((k) => A[k].usar && atual(A[k]).texto != null);
+    const base = ks.find((k) => /\.html?$/i.test(k));
+    let doc = base ? embutir(base) : '<!doctype html>\n<html lang="pt-BR">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Projeto juntado</title>\n</head>\n<body>\n</body>\n</html>';
+    const ja = (c) => doc.includes('/* ' + c + ' */');
+    let css = '', js = '', corpo = '', usados = [];
+    for (const k of ks) {
+      if (k === base || ja(k)) continue; const t = atual(A[k]).texto;
+      if (/\.(css)$/i.test(k)) { css += '<style>/* ' + k + ' */\n' + t + '\n</style>\n'; usados.push(k); }
+      else if (/\.(m?js|cjs)$/i.test(k)) { js += '<script' + (/\.mjs$/i.test(k) || /^\s*(import|export)\s/m.test(t) ? ' type="module"' : '') + '>/* ' + k + ' */\n' + t.replace(/<\/script/gi, '<\\/script') + '\n</' + 'script>\n'; usados.push(k); }
+      else if (/\.html?$/i.test(k)) { const m = /<body[^>]*>([\s\S]*)<\/body>/i.exec(t); corpo += '<section data-de="' + esc(k) + '">\n' + (m ? m[1] : t) + '\n</section>\n'; usados.push(k); }
+      else if (/\.json$/i.test(k)) { js = '<script type="application/json" id="' + esc(k.replace(/\W+/g, '-')) + '">' + t.replace(/</g, '\\u003c') + '</' + 'script>\n' + js; usados.push(k); }
+    }
+    if (css) doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, css + '</head>') : css + doc;
+    const fim = corpo + js;
+    if (fim) { const i = doc.toLowerCase().lastIndexOf('</body>'); doc = i >= 0 ? doc.slice(0, i) + fim + doc.slice(i) : doc + fim; }
+    return { doc, base, usados };
+  }
+  $('junVer').onclick = () => { const r = juntar(); abrirHtml(r.doc); $('junSt').innerHTML = info(r); };
+  $('junBaixar').onclick = () => { const r = juntar(); ultimo = new File([r.doc], pasta() + '-juntado.html', { type: 'text/html' }); baixar(ultimo); $('junSt').innerHTML = info(r) + '<br><span class="vd">✅ Baixei ' + esc(ultimo.name) + '.</span>'; };
+  function info(r) { return 'Base: <b>' + esc(r.base || '(página nova)') + '</b> + ' + r.usados.length + ' arquivo(s) na ordem: ' + r.usados.map(esc).join(' → '); }
+  function abrirHtml(h) { const u = URL.createObjectURL(new Blob([h], { type: 'text/html' })); const w = window.open(u, '_blank'); if (!w) location.href = u; setTimeout(() => URL.revokeObjectURL(u), 120000); }
+
+  // ---------- saídas ----------
+  let ultimo = null;
+  function baixar(f) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+  const pasta = () => ($('pasta').value.trim() || 'meu-projeto').replace(/[^\w.\-]+/g, '-');
+  $('zip').onclick = async () => {
+    if (!window.JSZip) return ($('saiSt').innerHTML = '<span class="vm">Para fazer .zip precisa de internet na 1ª vez. Use "1 arquivo .html".</span>');
+    const z = new JSZip(), raiz = z.folder(pasta()); let n = 0;
+    for (const k of Object.keys(A)) { if (!A[k].usar) continue; const v = atual(A[k]); raiz.file(k, v.bin || v.texto); n++; }
+    ultimo = new File([await z.generateAsync({ type: 'blob', compression: 'DEFLATE' })], pasta() + '.zip', { type: 'application/zip' });
+    baixar(ultimo); fim(n + ' arquivos nas pastas certas');
+  };
+  $('unico').onclick = () => {
+    const pr = principal(); if (!pr) return ($('saiSt').innerHTML = '<span class="am">Não tem página .html para virar arquivo único.</span>');
+    ultimo = new File([embutir(pr)], pasta() + '.html', { type: 'text/html' }); baixar(ultimo); fim('página ' + pr + ' com CSS, JS e imagens dentro');
+  };
+  $('previa').onclick = () => { const pr = principal(); if (pr) abrirPagina(pr); else $('saiSt').textContent = 'Não tem página .html.'; };
+  function fim(o) { $('saiSt').innerHTML = '<span class="vd">✅ Baixei <b>' + esc(ultimo.name) + '</b> (' + esc(o) + ').</span>'; $('share').hidden = !(navigator.canShare && navigator.canShare({ files: [ultimo] })); }
+  $('share').onclick = async () => { try { await navigator.share({ files: [ultimo], title: ultimo.name }); } catch (e) {} };
+  window.__monta = { extrair, A: () => A, embutir, principal, juntar, mover };
+})();
+</script>
+</body>
+</html>

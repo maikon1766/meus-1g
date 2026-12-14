@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raio-X da Pasta</title>
+<style>
+html,body{overscroll-behavior:none}
+:root{--bg:#f4f6f9;--cx:#fff;--tx:#1d2330;--mu:#5b6475;--li:#d6dbe3;--az:#2563eb;--vd:#15803d;--vm:#b91c1c;--am:#a16207}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141b;--cx:#18202b;--tx:#e6edf3;--mu:#9aa6b6;--li:#2b3644;--az:#3b82f6;--vd:#4ade80;--vm:#f87171;--am:#facc15}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:14px 16px 60px}
+h1{font-size:21px;margin:4px 0}h2{font-size:16px;margin:0}
+.mu{color:var(--mu);font-size:14px}
+.cx{background:var(--cx);border:1px solid var(--li);border-radius:12px;padding:12px;margin:12px 0;min-width:0}
+.bt{display:block;width:100%;padding:12px;margin:7px 0;border:0;border-radius:10px;background:var(--az);color:#fff;font-size:16px;font-weight:600}
+.bt.b2{background:transparent;color:var(--tx);border:1px solid var(--li);font-weight:500}
+.bt:disabled{opacity:.45}
+.lin{display:flex;gap:8px;flex-wrap:wrap}.lin>.bt{flex:1 1 150px}
+input[type=search]{width:100%;padding:10px;border:1px solid var(--li);border-radius:8px;background:var(--bg);color:var(--tx);font-size:15px}
+details.g{border:1px solid var(--li);border-radius:10px;margin:8px 0;background:var(--cx)}
+details.g>summary{padding:10px;cursor:pointer;display:flex;gap:8px;align-items:center;list-style:none}
+details.g>summary::-webkit-details-marker{display:none}
+details.g>summary .n{flex:1;min-width:0}
+.tag{font-size:12px;border:1px solid var(--li);border-radius:20px;padding:1px 8px;white-space:nowrap}
+.lst{padding:0 10px 10px}
+.f{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--li);font-size:13px;min-width:0}
+.f .p{flex:1;min-width:0;overflow-wrap:anywhere}
+.f button{padding:4px 8px;border-radius:6px;border:1px solid var(--li);background:var(--cx);color:var(--tx);font-size:12px;flex:none}
+.vd{color:var(--vd)}.vm{color:var(--vm)}.am{color:var(--am)}
+#ver{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+#ver .cxv{background:var(--cx);color:var(--tx);width:100%;max-width:820px;max-height:88dvh;border-radius:12px 12px 0 0;padding:10px;display:flex;flex-direction:column;gap:8px}
+#ver pre{margin:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--bg);padding:8px;border-radius:8px;flex:1;min-height:120px}
+#ver img{max-width:100%;max-height:70dvh;object-fit:contain}
+.barra{height:8px;border-radius:6px;background:var(--li);overflow:hidden;margin-top:6px}.barra>i{display:block;height:100%;background:var(--am)}
+</style>
+</head>
+<body>
+<main>
+<h1>🗂 Raio-X da Pasta</h1>
+<p class="mu">Para pastas e .zip <b>gigantes</b> (5–10 GB da Replit). Ele lê só a <b>lista</b> de arquivos (nomes e tamanhos) — não carrega tudo, por isso não trava. Mostra o que é lixo, o que presta, e deixa você <b>olhar dentro do lixo</b> antes de jogar fora.</p>
+
+<div class="cx">
+  <div class="lin">
+    <button class="bt" id="bZip">📦 Escolher o .zip (qualquer tamanho)</button>
+    <button class="bt b2" id="bPasta">📁 Escolher a pasta</button>
+  </div>
+  <input type="file" id="iZip" accept=".zip,application/zip" hidden>
+  <input type="file" id="iPasta" webkitdirectory multiple hidden>
+  <p class="mu" id="st"></p>
+</div>
+
+<div id="res" hidden>
+  <div class="cx" id="resumo"></div>
+  <div class="cx">
+    <input type="search" id="busca" placeholder="🔍 Procurar em TUDO, inclusive no lixo (ex.: apk, .md, extrator, Pasted)">
+    <div id="achados"></div>
+  </div>
+  <div id="grupos"></div>
+  <div class="cx">
+    <h2>📦 Levar só o que presta</h2>
+    <p class="mu">Marque ☑ os grupos (ou arquivos soltos, pela busca). Ele monta um .zip pequeno só com isso. O original não é mexido.</p>
+    <button class="bt" id="bLevar">📦 Montar o .zip com o que está marcado</button>
+    <p class="mu" id="stLevar"></p>
+    <div class="barra" id="barra" hidden><i></i></div>
+  </div>
+</div>
+</main>
+
+<div id="ver"><div class="cxv"><div class="lin" style="align-items:center"><b id="verT" style="flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px"></b><button class="bt b2" id="verB" style="width:auto;margin:0;padding:6px 10px">⬇</button><button class="bt b2" id="verX" style="width:auto;margin:0;padding:6px 10px">✕</button></div><div id="verC" style="display:flex;flex-direction:column;min-height:0;flex:1"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (i) => document.getElementById(i);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (b) => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB';
+  const pausa = () => new Promise((r) => setTimeout(r, 0));
+  let FONTE = null; // {tipo:'zip', file} | {tipo:'pasta'}
+  let ITENS = [];   // {p, t, d(date ms), g(grupo), e(entrada zip) | f(File)}
+  const marcados = new Set();
+
+  // ---------- leitor de .zip SEM carregar o arquivo inteiro (lê só o índice do fim) ----------
+  async function indiceZip(file) {
+    const n = Math.min(file.size, 65557 + 22);
+    const tail = new DataView(await file.slice(file.size - n).arrayBuffer());
+    let eo = -1; for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+    if (eo < 0) throw new Error('não parece um .zip (não achei o índice no fim do arquivo)');
+    let total = tail.getUint16(eo + 10, true), cdTam = tail.getUint32(eo + 12, true), cdOff = tail.getUint32(eo + 16, true);
+    const u64 = (dv, o) => dv.getUint32(o, true) + dv.getUint32(o + 4, true) * 4294967296;
+    if (cdOff === 0xffffffff || total === 0xffff || cdTam === 0xffffffff) { // ZIP64 (zips de vários GB)
+      const loc = eo - 20; if (loc < 0 || tail.getUint32(loc, true) !== 0x07064b50) throw new Error('zip64 sem localizador');
+      const z64off = u64(tail, loc + 8); const z = new DataView(await file.slice(z64off, z64off + 56).arrayBuffer());
+      total = u64(z, 32); cdTam = u64(z, 40); cdOff = u64(z, 48);
+    }
+    const cd = new DataView(await file.slice(cdOff, cdOff + cdTam).arrayBuffer()); const dec = new TextDecoder('utf-8');
+    const lista = []; let o = 0;
+    while (o + 46 <= cd.byteLength && cd.getUint32(o, true) === 0x02014b50) {
+      const met = cd.getUint16(o + 10, true), tm = cd.getUint16(o + 12, true), dt = cd.getUint16(o + 14, true);
+      let cs = cd.getUint32(o + 20, true), us = cd.getUint32(o + 24, true); const nl = cd.getUint16(o + 28, true), el = cd.getUint16(o + 30, true), cl = cd.getUint16(o + 32, true); let lo = cd.getUint32(o + 42, true);
+      const nome = dec.decode(new Uint8Array(cd.buffer, o + 46, nl));
+      let x = o + 46 + nl; const xf = x + el;
+      while (x + 4 <= xf) { const id = cd.getUint16(x, true), sz = cd.getUint16(x + 2, true); if (id === 1) { let k = x + 4; if (us === 0xffffffff) { us = u64(cd, k); k += 8; } if (cs === 0xffffffff) { cs = u64(cd, k); k += 8; } if (lo === 0xffffffff) { lo = u64(cd, k); } } x += 4 + sz; }
+      const d = new Date(1980 + (dt >> 9), ((dt >> 5) & 15) - 1, dt & 31, tm >> 11, (tm >> 5) & 63).getTime();
+      if (!nome.endsWith('/')) lista.push({ p: nome, t: us, d, e: { met, cs, lo } });
+      o = xf + cl;
+      if (lista.length % 5000 === 0) await pausa();
+    }
+    return lista;
+  }
+  async function bytesDe(it) {
+    if (it.f) return new Uint8Array(await it.f.arrayBuffer());
+    const f = FONTE.file, e = it.e; const h = new DataView(await f.slice(e.lo, e.lo + 30).arrayBuffer());
+    const ini = e.lo + 30 + h.getUint16(26, true) + h.getUint16(28, true); const bl = f.slice(ini, ini + e.cs);
+    if (e.met === 0) return new Uint8Array(await bl.arrayBuffer());
+    if (e.met !== 8) throw new Error('compressão diferente (tipo ' + e.met + ')');
+    if (!window.DecompressionStream) throw new Error('este navegador é antigo para abrir isso');
+    return new Uint8Array(await new Response(bl.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+
+  // ---------- grupos ----------
+  const LIXO = /(^|\/)(node_modules|\.pythonlibs|\.cache|\.upm|__pycache__|\.npm|\.venv|venv|site-packages|\.git|\.gradle|\.next|\.expo|coverage)(\/|$)/;
+  const G = [
+    ['lixo', '🗑 Lixo (pacotes que o app baixa de novo)', (p) => LIXO.test(p), false],
+    ['apk', '📦 APK / EXE', (p) => /\.(apk|aab|exe|msi)$/i.test(p), true],
+    ['pedidos', '💬 Seus pedidos para a Replit (textos colados)', (p) => /attached_assets\//.test(p) && /\.(txt|md)$/i.test(p), true],
+    ['mandou', '🖼 Imagens e arquivos que você mandou', (p) => /attached_assets\//.test(p), true],
+    ['skills', '🧠 Skills (instruções da IA)', (p) => /(^|\/)skills?\//i.test(p) || /skill/i.test(p.split('/').pop()), true],
+    ['agente', '🤖 Estado/memória do agente da Replit', (p) => /(^|\/)(\.local|\.agents|\.replit-agent)\//.test(p), true],
+    ['manuais', '📘 Manuais / memória da IA (.md)', (p) => /\.md$/i.test(p), true],
+    ['python', '🐍 Scripts Python', (p) => /\.py$/i.test(p), true],
+    ['voz', '🗣 Voz / TTS', (p) => /tts|voz|voice|speech/i.test(p), true],
+    ['config', '⚙️ Configuração do projeto', (p) => /(^|\/)(\.replit|replit\.nix|package\.json|pyproject\.toml|requirements\.txt|vite\.config\.\w+|tsconfig\.json|capacitor\.config\.\w+|buildozer\.spec)$/.test(p), true],
+    ['codigo', '💻 Código do app', (p) => /\.(tsx?|jsx?|mjs|cjs|html?|css|json|kt|java|xml|gradle|vue)$/i.test(p), true],
+    ['outros', '❔ Outros', () => true, false]];
+  // dentro do lixo, o que pode ser SEU (não é de pacote)
+  const SUSPEITO = (p) => LIXO.test(p) && (/attached_assets|Pasted-|replit\.md|PLANO|manual|LEIA|\.apk$|extrator|juridic/i.test(p) || (/\.(md|txt|html)$/i.test(p) && !/(^|\/)node_modules\/[^/]+\/(README|CHANGELOG|LICENSE|HISTORY|readme|changelog|license)/i.test(p) && !/node_modules|site-packages|\.pythonlibs/.test(p)));
+
+  // ---------- entrada ----------
+  $('bZip').onclick = () => $('iZip').click();
+  $('bPasta').onclick = () => $('iPasta').click();
+  $('iZip').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; e.target.value = '';
+    st('⏳ Lendo só o índice de ' + f.name + ' (' + fmt(f.size) + ')…');
+    try { FONTE = { tipo: 'zip', file: f, nome: f.name.replace(/\.zip$/i, '') }; const l = await indiceZip(f); await montar(l); }
+    catch (x) { st('<span class="vm">❌ ' + esc(x.message) + '</span>'); } };
+  $('iPasta').onchange = async (e) => { const fs = e.target.files; if (!fs.length) return;
+    st('⏳ Organizando a lista de ' + fs.length + ' arquivos…'); FONTE = { tipo: 'pasta', nome: (fs[0].webkitRelativePath || 'pasta').split('/')[0] };
+    const l = []; for (let i = 0; i < fs.length; i++) { const f = fs[i]; l.push({ p: f.webkitRelativePath || f.name, t: f.size, d: f.lastModified, f }); if (i % 5000 === 0) await pausa(); }
+    await montar(l); e.target.value = ''; };
+  function st(h) { $('st').innerHTML = h; }
+
+  async function montar(lista) {
+    // tira a pasta de fora comum
+    const r0 = lista.length > 1 && lista.every((x) => x.p.includes('/') && x.p.split('/')[0] === lista[0].p.split('/')[0]) ? lista[0].p.split('/')[0] + '/' : '';
+    ITENS = lista.map((x) => { const p = x.p.slice(r0.length); return Object.assign(x, { p, g: G.find((g) => g[2](p))[0] }); });
+    marcados.clear(); G.forEach((g) => { if (g[3]) marcados.add('g:' + g[0]); });
+    pintar(); st('<span class="vd">✅ ' + ITENS.length.toLocaleString() + ' arquivos listados (sem carregar o conteúdo).</span>');
+  }
+  const somar = (l) => l.reduce((n, x) => n + x.t, 0);
+  function linhaArq(x) {
+    return '<div class="f"><input type="checkbox" data-a="' + esc(x.p) + '"' + (marcados.has('a:' + x.p) ? ' checked' : '') + '><span class="p">' + esc(x.p) + ' <span class="mu">' + fmt(x.t) + (x.d ? ' · ' + new Date(x.d).toLocaleDateString('pt-BR') : '') + '</span></span><button data-v="' + esc(x.p) + '">👁</button></div>';
+  }
+  function pintar() {
+    $('res').hidden = false;
+    const tot = somar(ITENS), lixo = ITENS.filter((x) => x.g === 'lixo'), susp = ITENS.filter((x) => SUSPEITO(x.p));
+    const pastasLixo = {}; lixo.forEach((x) => { const m = x.p.match(LIXO); const k = x.p.slice(0, m.index + m[0].length).replace(/\/$/, ''); pastasLixo[k] = (pastasLixo[k] || 0) + x.t; });
+    const big = [...ITENS].sort((a, b) => b.t - a.t).slice(0, 15), novos = ITENS.filter((x) => x.g !== 'lixo' && x.d).sort((a, b) => b.d - a.d).slice(0, 15);
+    $('resumo').innerHTML = '<h2>' + esc(FONTE.nome) + '</h2><p>' + ITENS.length.toLocaleString() + ' arquivos · ' + fmt(tot) + '</p>' +
+      '<p>🗑 Lixo: <b>' + fmt(somar(lixo)) + '</b> (' + Math.round(somar(lixo) / Math.max(tot, 1) * 100) + '%) em ' + Object.keys(pastasLixo).length + ' pasta(s)</p>' +
+      (susp.length ? '<p class="am">⚠️ Dentro do lixo achei <b>' + susp.length + '</b> arquivo(s) que podem ser SEUS (não são de pacote) — veja no grupo 🗑 → "Pode ser seu".</p>' : '<p class="vd">✅ Não achei nada seu escondido no lixo.</p>') +
+      '<details><summary class="mu">📏 Os 15 maiores arquivos</summary>' + big.map(linhaArq).join('') + '</details>' +
+      '<details><summary class="mu">🕒 Os 15 mais recentes (fora o lixo) — o que a Replit mexeu por último</summary>' + novos.map(linhaArq).join('') + '</details>';
+    $('grupos').innerHTML = G.map((g) => {
+      const l = ITENS.filter((x) => x.g === g[0]); if (!l.length) return '';
+      let corpo;
+      if (g[0] === 'lixo') {
+        corpo = '<p class="mu" style="margin:4px 0">Pastas de lixo (o tamanho de cada):</p>' + Object.entries(pastasLixo).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, t]) => '<div class="f"><span class="p">📁 ' + esc(k) + '</span><span class="tag">' + fmt(t) + '</span></div>').join('') +
+          (susp.length ? '<p class="am" style="margin:8px 0 4px">⚠️ Pode ser seu (está no lixo, mas não parece pacote):</p>' + susp.slice(0, 200).map(linhaArq).join('') : '');
+      } else {
+        const ord = g[0] === 'pedidos' ? [...l].sort((a, b) => (a.p.match(/1[6-9]\d{11}/) || [a.d])[0] - (b.p.match(/1[6-9]\d{11}/) || [b.d])[0]) : l;
+        corpo = ord.slice(0, 300).map(linhaArq).join('') + (l.length > 300 ? '<p class="mu">…e mais ' + (l.length - 300) + ' (use a busca)</p>' : '');
+      }
+      return '<details class="g"><summary><input type="checkbox" data-g="' + g[0] + '"' + (marcados.has('g:' + g[0]) ? ' checked' : '') + '><span class="n">' + g[1] + '</span><span class="tag">' + l.length + ' · ' + fmt(somar(l)) + '</span></summary><div class="lst">' + corpo + '</div></details>';
+    }).join('');
+  }
+  // busca em tudo
+  let tb = 0;
+  $('busca').oninput = () => { clearTimeout(tb); tb = setTimeout(() => {
+    const q = $('busca').value.trim().toLowerCase(); if (q.length < 2) { $('achados').innerHTML = ''; return; }
+    const a = ITENS.filter((x) => x.p.toLowerCase().includes(q));
+    $('achados').innerHTML = '<p class="mu">' + a.length + ' achado(s)' + (a.length > 200 ? ' — mostrando 200' : '') + '</p>' + a.slice(0, 200).map(linhaArq).join('');
+  }, 250); };
+  // marcar
+  document.addEventListener('change', (e) => {
+    const t = e.target; if (t.dataset.g) { t.checked ? marcados.add('g:' + t.dataset.g) : marcados.delete('g:' + t.dataset.g); }
+    if (t.dataset.a) { t.checked ? marcados.add('a:' + t.dataset.a) : marcados.delete('a:' + t.dataset.a); }
+  });
+  document.addEventListener('click', (e) => { if (e.target.closest('summary') && e.target.matches('input[type=checkbox]')) e.stopPropagation(); }, true);
+  // ver um arquivo (lê só ele)
+  let atual = null;
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    const it = ITENS.find((x) => x.p === b.dataset.v); if (!it) return; atual = it;
+    $('verT').textContent = it.p + ' · ' + fmt(it.t); $('verC').innerHTML = '<p class="mu">⏳ Abrindo só este arquivo…</p>'; $('ver').style.display = 'flex';
+    try {
+      if (/\.(png|jpe?g|gif|webp|svg|ico)$/i.test(it.p)) { const u8 = await bytesDe(it); const u = URL.createObjectURL(new Blob([u8], { type: /\.svg$/i.test(it.p) ? 'image/svg+xml' : 'image/' + it.p.split('.').pop().replace('jpg', 'jpeg') })); $('verC').innerHTML = '<img src="' + u + '">'; }
+      else if (it.t > 3e6 || /\.(apk|aab|exe|zip|bin|so|dex|jar|woff2?|ttf|mp[34]|pdf)$/i.test(it.p)) { $('verC').innerHTML = '<p class="mu">Arquivo binário ou grande — use ⬇ para baixar só ele.' + (/\.apk$/i.test(it.p) ? ' (Um APK é um .zip: dá para abrir aqui de novo, escolhendo ele como .zip, e ver a página de dentro.)' : '') + '</p>'; }
+      else { const tx = new TextDecoder().decode(await bytesDe(it)); $('verC').innerHTML = '<pre></pre>'; $('verC').firstChild.textContent = tx.slice(0, 300000); }
+    } catch (x) { $('verC').innerHTML = '<p class="vm">❌ ' + esc(x.message) + '</p>'; }
+  });
+  $('verX').onclick = () => { $('ver').style.display = 'none'; };
+  $('ver').onclick = (e) => { if (e.target.id === 'ver') $('ver').style.display = 'none'; };
+  $('verB').onclick = async () => { if (!atual) return; try { baixar(new File([await bytesDe(atual)], atual.p.split('/').pop())); } catch (x) { alert(x.message); } };
+  function baixar(f) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 8000); }
+  // levar o que presta
+  $('bLevar').onclick = async () => {
+    if (!window.JSZip) return ($('stLevar').innerHTML = '<span class="vm">Precisa de internet na 1ª vez (para montar o .zip).</span>');
+    const sel = ITENS.filter((x) => marcados.has('a:' + x.p) || (marcados.has('g:' + x.g) && !(x.t > 50e6 && !/\.(apk|exe)$/i.test(x.p))));
+    if (!sel.length) return ($('stLevar').textContent = 'Nada marcado.');
+    const tot = somar(sel); if (tot > 700e6 && !confirm('Isso dá ' + fmt(tot) + '. É grande para o navegador montar. Continuar?')) return;
+    const b = $('bLevar'); b.disabled = true; $('barra').hidden = false; const z = new JSZip(); let feito = 0, erros = 0;
+    for (const x of sel) { try { z.file(x.p, await bytesDe(x)); } catch (e) { erros++; } feito++; if (feito % 20 === 0) { $('barra').firstChild.style.width = (feito / sel.length * 100) + '%'; $('stLevar').textContent = '⏳ ' + feito + ' de ' + sel.length + '…'; await pausa(); } }
+    $('stLevar').textContent = '⏳ Comprimindo…';
+    const blob = await z.generateAsync({ type: 'blob', compression: 'DEFLATE' }, (m) => { $('barra').firstChild.style.width = m.percent + '%'; });
+    baixar(new File([blob], FONTE.nome + '-essencial.zip'));
+    $('stLevar').innerHTML = '<span class="vd">✅ ' + sel.length + ' arquivo(s) · ' + fmt(blob.size) + (erros ? ' · ' + erros + ' não deu para ler' : '') + '. O original não foi mexido.</span>';
+    b.disabled = false; $('barra').hidden = true;
+  };
+  window.__rx = { itens: () => ITENS, indiceZip, bytesDe };
+})();
+</script>
+</body>
+</html>
